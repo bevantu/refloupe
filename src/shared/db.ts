@@ -63,6 +63,7 @@ export function subscribe(cb: () => void) {
     channel.removeEventListener('message', cb)
   }
 }
+export const collectionCount = () => transaction(['items'], (g) => result(g('items').count()), false)
 export function library(): Promise<Library> {
   return transaction(
     ['items', 'folders'],

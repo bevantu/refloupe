@@ -102,6 +102,7 @@ function Starters({ notify }: { notify: Notice }) {
             created: it.created,
             project: '移动端黑胶唱片收藏与试听工具',
             inputs: [x.title],
+            frameIds: [img.id],
             result: await (await fetch('samples/orbit.json')).json(),
           },
         ]

@@ -35,6 +35,8 @@ test('Private URL parameters, invalid links, tag duplicates and controls', () =>
     validUrl('https://example.org/?foo=1&token=x&access_token=a&X-Amz-Date=x&utm_source=b'),
     'https://example.org/?foo=1',
   )
+  assert.equal(validUrl('https://example.org/work#access_token=redacted'), 'https://example.org/work')
+  assert.equal(validUrl('https://example.org/work#step-3'), 'https://example.org/work#step-3')
   assert.equal(sourceFor('https://www.example.org/'), 'example.org')
   assert.deepEqual(splitTags(' 视觉， 极简, 视觉 #动态、构图'), ['视觉', '极简', '动态', '构图'])
   assert.equal(splitTags('x'.repeat(500))[0].length, 26)
@@ -49,6 +51,14 @@ test('Reports include every required field and reject empty or malformed respons
   for (const k of Object.keys(sample)) assert.equal(isReport({ ...sample, [k]: null }), false)
   assert.equal(isReport({ ...sample, techniques: [{ term: 'x' }] }), false)
   assert.equal(isReport({ ...sample, steps: [] }), false)
+  const saved = sample.techniques[0]
+  assert.ok(isReport({ ...sample, techniques: [{ ...saved, spot: undefined }] }))
+  for (const spot of [
+    { image: 8, x: 0, y: 1 },
+    { image: 1, x: -5, y: 8 },
+    { image: 1, x: 19, y: '0' },
+  ])
+    assert.equal(isReport({ ...sample, techniques: [{ ...saved, spot }] }), false)
   const request = brief({
     lens: 'UX 体验',
     mode: 'deep',
@@ -108,4 +118,24 @@ test('Native registration binds one extension and can be removed cleanly without
   } finally {
     await rm(root, { recursive: true, force: true })
   }
+})
+test('Archive uses slices for large libraries, detects truncation and preserves Chinese text', async () => {
+  const { createArchive, readArchive } = await import('../src/shared/archive.ts')
+  const blob = new Blob([new Uint8Array([2, 10, 0, 19, 255, 117])], { type: 'image/png' })
+  const one = { id: 'one', blob }
+  const library = { items: [{ title: '参考作品 + 画面' }], folders: [], shots: [one, { ...one, id: 'two' }] }
+  const binary = await createArchive(library, 0)
+  assert.equal(binary.extension, '.lens')
+  const read = await readArchive(binary.file)
+  assert.deepEqual(read.items, library.items)
+  for (const img of read.images) {
+    assert.equal(img.blob.type, blob.type)
+    assert.deepEqual(await img.blob.arrayBuffer(), await blob.arrayBuffer())
+  }
+  await assert.rejects(readArchive(binary.file.slice(0, -1)))
+  await assert.rejects(readArchive(new Blob([binary.file, 'x'])))
+  await assert.rejects(readArchive(binary.file.slice(0, 10)))
+  const small = await createArchive(library)
+  assert.equal(small.extension, '.json')
+  assert.deepEqual((await readArchive(small.file)).items, library.items)
 })

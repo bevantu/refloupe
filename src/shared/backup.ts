@@ -13,7 +13,8 @@ import {
   type Collection,
   type Analysis,
 } from './model.ts'
-import { encode, decode, prepare } from './image.ts'
+import { decode, prepare } from './image.ts'
+import { createArchive, readArchive } from './archive.ts'
 export function download(content: Blob | string, name: string, type = 'text/markdown;charset=utf-8') {
   const href = URL.createObjectURL(typeof content === 'string' ? new Blob([content], { type }) : content)
   const a = document.createElement('a')
@@ -24,14 +25,9 @@ export function download(content: Blob | string, name: string, type = 'text/mark
 }
 export async function backup() {
   const { items, folders, shots } = await snapshot()
-  const images = []
-  for (const s of shots) images.push({ id: s.id, type: s.blob.type, data: await encode(s.blob) })
   const packed = items.map(({ cover: _, ...item }) => item)
-  download(
-    JSON.stringify({ format: 'design-lens/1', items: packed, folders, images }),
-    'Design-Lens-' + new Date().toISOString().slice(0, 10) + '.json',
-    'application/json',
-  )
+  const { file, extension } = await createArchive({ items: packed, folders, shots })
+  download(file, 'Design-Lens-' + new Date().toISOString().slice(0, 10) + extension)
 }
 function assert(test: unknown): asserts test {
   if (!test) throw Error('备份格式或数据不完整，未导入任何内容。')
@@ -45,7 +41,10 @@ function parseReports(data: Analysis[]) {
       isReport(r?.result) &&
         ['quick', 'deep'].includes(r.mode) &&
         lenses.includes(r.lens) &&
-        Array.isArray(r.inputs),
+        Array.isArray(r.inputs) &&
+        r.inputs.length <= maxShots &&
+        (r.frameIds === undefined ||
+          (Array.isArray(r.frameIds) && r.frameIds.length === r.inputs.length && r.frameIds.every(uuid))),
     )
     return {
       mode: r.mode,
@@ -53,17 +52,14 @@ function parseReports(data: Analysis[]) {
       created: date(r.created),
       result: r.result,
       project: clean(r.project, 1600),
-      inputs: r.inputs.slice(0, 6).map((x) => clean(x)),
+      inputs: r.inputs.map((x) => clean(x, 210)),
+      frameIds: r.frameIds,
     }
   })
 }
 export async function restore(file: File) {
-  if (file.size > 400 * 1024 * 1024) throw Error('备份超过单次导入的 400 MB 上限。')
-  const data = await file
-    .text()
-    .then((s) => JSON.parse(s))
-    .catch(() => null)
-  assert(data?.format === 'design-lens/1' && [data.images, data.items, data.folders].every(Array.isArray))
+  const data = await readArchive(file)
+  assert([data.images, data.items, data.folders].every(Array.isArray))
   const shots: Shot[] = [],
     items: Item[] = [],
     folders: Collection[] = []
@@ -79,8 +75,9 @@ export async function restore(file: File) {
   }
   for (const s of data.images) {
     check(s.id)
-    assert(typeof s.data === 'string' && s.data.length < 30_000_000)
-    const shot = await prepare(decode(s.data, s.type))
+    assert(s.blob instanceof Blob || (typeof s.data === 'string' && s.data.length < 30_000_000))
+    const shot = await prepare(s.blob instanceof Blob ? s.blob : decode(s.data, s.type))
+    if (Number.isSafeInteger(s.timeMs) && s.timeMs >= 0) shot.timeMs = s.timeMs
     shots.push({ ...shot, id: s.id })
   }
   const byId = new Map(shots.map((s) => [s.id, s]))
@@ -104,8 +101,11 @@ export async function restore(file: File) {
       { url, title: clean(it.title), author: clean(it.author, 80), source: sourceFor(url) },
       selected,
     )
+    const example = ['orbit', 'ridge', 'studio'].includes(it.example) && !url ? it.example : undefined
     items.push({
       ...item,
+      example,
+      source: example ? '练习作品' : item.source,
       id: it.id,
       created: date(it.created),
       reports: parseReports(it.reports),

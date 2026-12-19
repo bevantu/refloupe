@@ -11,19 +11,20 @@ export const lenses = ['综合', '美术指导', 'UI 设计', 'UX 体验', '动�
 export type Lens = (typeof lenses)[number]
 export type Mode = 'quick' | 'deep'
 export type Params = { mode: Mode; lens: Lens; project: string }
+export type Spot = { image: number; x: number; y: number }
 export type Report = {
   summary: string
   direction: string
   layout: string
   aesthetics: string
   ux: string
-  techniques: { term: string; meaning: string; evidence: string }[]
+  techniques: { term: string; meaning: string; evidence: string; spot?: Spot }[]
   steps: string[]
   keywords: string[]
   prompt: string
   caution: string
 }
-export type Analysis = Params & { result: Report; created: number; inputs: string[] }
+export type Analysis = Params & { result: Report; created: number; inputs: string[]; frameIds?: string[] }
 export type Shot = {
   id: string
   blob: Blob
@@ -32,6 +33,7 @@ export type Shot = {
   palette: string[]
   thumb: string
   hash: string
+  timeMs?: number
 }
 export type Cover = Omit<Shot, 'blob'>
 export type Item = {
@@ -85,6 +87,12 @@ export function validUrl(raw: unknown) {
     for (const k of [...url.searchParams.keys()])
       if (/^(utm_|igshid|gclid|fbclid|access_token|token$|auth$|code$|session|signature|x-amz-)/i.test(k))
         url.searchParams.delete(k)
+    if (
+      /(?:^#|[?&#])(?:access_token|id_token|refresh_token|authorization|token|auth|code|session|signature)=/i.test(
+        url.hash,
+      )
+    )
+      url.hash = ''
     return url.href
   } catch {
     return ''

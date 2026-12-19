@@ -55,6 +55,7 @@ export async function analyze(
   combine: boolean,
   signal: AbortSignal,
 ): Promise<Analysis> {
+  const moments: string[] = []
   const images: string[] = [],
     palette: string[] = []
   for (const input of selected) {
@@ -62,18 +63,27 @@ export async function analyze(
     const frame = await shot(input.id)
     images.push(await forAnalysis(frame.blob, params.mode === 'deep'))
     palette.push(...frame.palette)
+    moments.push(
+      !combine && frame.timeMs !== undefined ? '录屏时间点 ' + (frame.timeMs / 1000).toFixed(2) + ' 秒' : '',
+    )
   }
   if (!images.length || images.length > 6) throw Error('请选择 1 至 6 张画面。')
   if (images.reduce((n, s) => n + s.length, 0) > 23 * 1024 * 1024)
     throw Error('画面总量太大，请减少图片后再试。')
   const note = selected
-    .map((s, i) => (s.focus ? `图 ${i + 1}  ${s.focus}` : ''))
+    .map((s, i) => (s.focus || moments[i] ? `图 ${i + 1}  ${s.focus || moments[i]}` : ''))
     .filter(Boolean)
     .join('\n')
     .slice(0, 1800)
   const response = await request({ type: 'analyze', images, ...params, palette, note, combine }, signal)
   if (!isReport(response.report)) throw Error('分析结果不完整，请重试。')
-  return { ...params, created: Date.now(), inputs: selected.map((i) => i.name), result: response.report }
+  return {
+    ...params,
+    created: Date.now(),
+    inputs: selected.map((i) => i.name),
+    frameIds: selected.map((i) => i.id),
+    result: response.report,
+  }
 }
 export function designText(item: Item, report: Analysis) {
   const { result: r } = report

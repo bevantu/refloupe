@@ -26,6 +26,12 @@ try {
   console.log('elapsed', (Date.now() - began) / 1000, await page.locator('.lead').textContent())
   await snap('actual')
   assert.match(await page.locator('.report').innerText(), /山|峰|蓝|户外/)
+  const marks = page.locator('.pin-toggle')
+  if (await marks.count()) {
+    await marks.first().click()
+    await page.locator('.art-pin').waitFor()
+    await snap('actual-pin')
+  }
   await button('AI 提示词').click()
   const text = await page.locator('.prompt').innerText()
   console.log('prompt', text.slice(0, 160))

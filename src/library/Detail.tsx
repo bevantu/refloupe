@@ -23,6 +23,7 @@ import {
   type Notice,
 } from '../shared/model.ts'
 import { accept, Confirm, Dialog, External, Loader, Palette, Thumb, useShot } from './common.tsx'
+import { stampTime } from './Clip.tsx'
 import { Organizer, filesToShots } from './Import.tsx'
 import { AnalysisForm, Working, ReportView, type AnalysisActions } from './Analyze.tsx'
 import { download } from '../shared/backup.ts'
@@ -141,7 +142,9 @@ export function Detail({
     [dialog, setDialog] = useState<'' | 'delete' | 'detach' | 'edit' | 'zoom'>(''),
     [busy, setBusy] = useState(false)
   const [config, setConfig] = useState(false),
-    [ri, select] = useState(0)
+    [ri, select] = useState(0),
+    [marked, setMarked] = useState(-1)
+  const viewer = useRef<HTMLDivElement>(null)
   const file = useRef<HTMLInputElement>(null),
     panel = useRef<HTMLDivElement>(null)
   const pos = Math.max(0, item.shots.indexOf(frame)),
@@ -151,7 +154,24 @@ export function Detail({
     folder = folders.find((f) => f.id === item.folder)
   const working = job?.id === item.id
   const close = () => setDialog('')
+  const technique = report?.result.techniques[marked]
+  const spot = technique?.spot
+  const visible = spot && report.frameIds?.[spot.image - 1] === id
+  function mark(index: number) {
+    const target = report.result.techniques[index]?.spot
+    const frameId = target && report.frameIds?.[target.image - 1]
+    if (frameId && item.shots.includes(frameId)) {
+      setFrame(frameId)
+      setMarked(index)
+      viewer.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+    } else setMarked(-1)
+  }
+  function move(id: string) {
+    setMarked(-1)
+    setFrame(id)
+  }
   function showForm(value: boolean) {
+    setMarked(-1)
     setConfig(value)
     panel.current?.scrollTo(0, 0)
   }
@@ -165,7 +185,7 @@ export function Detail({
     try {
       const shots = await filesToShots(files)
       await attach(item.id, shots)
-      setFrame(shots.at(-1)!.id)
+      move(shots.at(-1)!.id)
       notify('已追加画面，可重新分析')
     } catch (e) {
       notify(readable(e))
@@ -177,9 +197,9 @@ export function Detail({
     const onKeys = (e: KeyboardEvent) => {
       if (document.querySelector('dialog[open]') || (e.target as HTMLElement).matches('input,textarea,select'))
         return
-      if (e.key === 'Escape') back()
-      if (e.key === 'ArrowLeft' && pos > 0) setFrame(item.shots[pos - 1])
-      if (e.key === 'ArrowRight' && pos < item.shots.length - 1) setFrame(item.shots[pos + 1])
+      if (e.key === 'Escape') visible ? setMarked(-1) : back()
+      if (e.key === 'ArrowLeft' && pos > 0) move(item.shots[pos - 1])
+      if (e.key === 'ArrowRight' && pos < item.shots.length - 1) move(item.shots[pos + 1])
     }
     function paste(e: ClipboardEvent) {
       if (e.clipboardData?.files.length && !busy && !document.querySelector('dialog[open]') && !working) {
@@ -230,13 +250,38 @@ export function Detail({
       </header>
       <main className="detail-main">
         <div className="media-panel">
-          <div className="viewer">
+          <div className="viewer" ref={viewer}>
             {s && href ? (
               <button className="view-art" onClick={() => setDialog('zoom')} aria-label="放大查看">
-                <img alt={item.title} src={href} />
+                <span
+                  className="art-space"
+                  style={{
+                    width: 'min(100cqw,' + (s.width / s.height) * 100 + 'cqh)',
+                    height: 'min(100cqh,' + (s.height / s.width) * 100 + 'cqw)',
+                  }}
+                >
+                  <img alt={item.title} src={href} />
+                  {visible && (
+                    <span
+                      className="art-pin"
+                      aria-hidden="true"
+                      style={{ left: spot.x + '%', top: spot.y + '%' }}
+                    />
+                  )}
+                </span>
               </button>
             ) : (
               <Loader />
+            )}
+            {visible && (
+              <button
+                className={'pin-label' + (spot.y > 60 ? ' pin-high' : '')}
+                aria-label="收起标记"
+                onClick={() => setMarked(-1)}
+              >
+                <span>大致位置 · {technique.term}</span>
+                <X />
+              </button>
             )}
             <div className="view-tools">
               {s && (
@@ -260,12 +305,12 @@ export function Detail({
               </button>
             </div>
             {pos > 0 && (
-              <button aria-label="上一张" onClick={() => setFrame(item.shots[pos - 1])} className="icon prev">
+              <button aria-label="上一张" onClick={() => move(item.shots[pos - 1])} className="icon prev">
                 <ChevronLeft />
               </button>
             )}
             {pos < item.shots.length - 1 && (
-              <button aria-label="下一张" onClick={() => setFrame(item.shots[pos + 1])} className="icon next">
+              <button aria-label="下一张" onClick={() => move(item.shots[pos + 1])} className="icon next">
                 <ChevronRight />
               </button>
             )}
@@ -277,7 +322,7 @@ export function Detail({
                   aria-label={'画面 ' + (i + 1)}
                   className={'thumb ' + (id === k ? 'active' : '')}
                   key={k}
-                  onClick={() => setFrame(k)}
+                  onClick={() => move(k)}
                 >
                   <Thumb id={k} />
                 </button>
@@ -313,6 +358,7 @@ export function Detail({
             <div className="spacer" />
             {s && (
               <span className="size">
+                {s.timeMs !== undefined && '录屏 ' + stampTime(s.timeMs) + ' · '}
                 {s.width} × {s.height}
               </span>
             )}
@@ -349,30 +395,38 @@ export function Detail({
           </div>
         </div>
         <div className="analysis-panel" ref={panel}>
-          {working ? (
-            <Working job={job} />
-          ) : config || !report ? (
-            <AnalysisForm
-              {...actions}
-              item={item}
-              initial={report}
-              back={
-                report
-                  ? () => {
-                      select(0)
-                      showForm(false)
-                    }
-                  : undefined
-              }
-            />
+          {working && <Working job={job} />}
+          {config || !report ? (
+            <div hidden={working}>
+              <AnalysisForm
+                {...actions}
+                item={item}
+                initial={report}
+                back={
+                  report
+                    ? () => {
+                        select(0)
+                        showForm(false)
+                      }
+                    : undefined
+                }
+              />
+            </div>
           ) : (
-            <ReportView
-              item={item}
-              analysis={report}
-              notify={notify}
-              reanalyze={() => showForm(true)}
-              select={select}
-            />
+            !working && (
+              <ReportView
+                item={item}
+                analysis={report}
+                notify={notify}
+                reanalyze={() => showForm(true)}
+                marked={visible ? marked : -1}
+                mark={mark}
+                select={(i) => {
+                  setMarked(-1)
+                  select(i)
+                }}
+              />
+            )
           )}
         </div>
       </main>
@@ -399,7 +453,7 @@ export function Detail({
           {...{ notify, close }}
           confirm={async () => {
             await detach(item.id, id)
-            setFrame(item.cover.id)
+            move(item.cover.id)
           }}
         />
       )}

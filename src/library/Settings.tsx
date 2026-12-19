@@ -113,7 +113,7 @@ export function Settings({
           <input
             type="file"
             ref={file}
-            accept="application/json,.json"
+            accept="application/json,.json,.lens"
             hidden
             onChange={(e) => {
               const f = e.target.files?.[0]
@@ -134,7 +134,7 @@ export function Settings({
         </h3>
         <p>
           仅在点击分析时向 Codex
-          提交所选画面、抽样色值、分析侧重点和项目要求。标题、作者、链接与个人备注不随请求发送。请先遮挡敏感内容，并尊重作品版权。
+          提交所选画面、录屏时间点（如有）、抽样色值、分析侧重点和项目要求。标题、作者、链接与个人备注不随请求发送。请先遮挡敏感内容，并尊重作品版权。
         </p>
       </div>
       {hint && (

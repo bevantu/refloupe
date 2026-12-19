@@ -15,6 +15,7 @@ import {
   type Shot,
 } from '../shared/model.ts'
 import { prepare } from '../shared/image.ts'
+import { Clip, isClip, type Still } from './Clip.tsx'
 function Preview({ file, remove }: { file: File; remove: () => void }) {
   const url = useObject(file)
   return (
@@ -113,7 +114,12 @@ export function Organizer({
 }
 export async function filesToShots(files: File[]) {
   const shots: Shot[] = []
-  for (const file of files) shots.push(await prepare(file))
+  for (const file of files) {
+    const shot = await prepare(file)
+    const at = (file as Partial<Still>).timeMs
+    if (typeof at === 'number' && Number.isFinite(at)) shot.timeMs = at
+    shots.push(shot)
+  }
   return shots
 }
 export function ImportForm({
@@ -129,17 +135,35 @@ export function ImportForm({
   destination: string
   notify: Notice
 }) {
-  const [files, setFiles] = useState<File[]>(initial.slice(0, maxShots)),
+  const [clip, setClip] = useState<File | undefined>(
+    initial.length === 1 && isClip(initial[0]) ? initial[0] : undefined,
+  )
+  const [files, setFiles] = useState<File[]>(initial.filter((f) => !isClip(f)).slice(0, maxShots)),
     [title, setTitle] = useState(''),
     [author, setAuthor] = useState(''),
     [url, setUrl] = useState(''),
     [tags, setTags] = useState('')
   const [folder, setFolder] = useState(destination),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState(initial.length > maxShots ? '每次最多选 6 张，已选中前 6 张。' : '')
+    [error, setError] = useState(
+      initial.length > 1 && initial.some(isClip)
+        ? '请一次只添加一段录屏，已保留选中的图片。'
+        : initial.length > maxShots
+          ? '每次最多选 6 张，已选中前 6 张。'
+          : '',
+    )
   const input = useRef<HTMLInputElement>(null)
   function append(more: File[]) {
-    if (!more.length) return
+    if (!more.length || busy || clip) return
+    if (more.some(isClip)) {
+      if (more.length !== 1 || files.length) {
+        setError('录屏需要单独添加，每次一段。')
+        return
+      }
+      setError('')
+      setClip(more[0])
+      return
+    }
     if (files.length + more.length > maxShots) {
       setError('一件作品最多有 6 张图。')
       return
@@ -186,6 +210,19 @@ export function ImportForm({
       setBusy(false)
     }
   }
+  if (clip)
+    return (
+      <Clip
+        file={clip}
+        close={() => setClip(undefined)}
+        done={(frames) => {
+          setFiles(frames)
+          if (!title.trim()) setTitle(clean(clip.name.replace(/\.[^.]+$/, '')))
+          setClip(undefined)
+          setError('')
+        }}
+      />
+    )
   return (
     <Dialog title="添加作品" close={close} wide busy={busy}>
       <form
@@ -199,7 +236,7 @@ export function ImportForm({
         <input
           type="file"
           multiple
-          accept={accept}
+          accept={files.length ? accept : accept + ',video/mp4,video/webm,video/quicktime,.mov'}
           hidden
           ref={input}
           onChange={(e) => {
@@ -210,8 +247,8 @@ export function ImportForm({
         {!files.length ? (
           <button className="dropzone" type="button" onClick={() => input.current?.click()}>
             <ImagePlus />
-            <strong>选择图片，或拖到这里</strong>
-            <span>支持粘贴图片 · 每件最多 6 张，单张 20 MB 以内</span>
+            <strong>选择图片或录屏，或拖到这里</strong>
+            <span>可粘贴图片，最多 6 张，每张不超过 20 MB · 录屏每次一段</span>
           </button>
         ) : (
           <>

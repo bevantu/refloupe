@@ -19,7 +19,8 @@ const libraryUrl = chrome.runtime.getURL('library.html')
 // extension page to claim it. Neither IndexedDB nor chrome.storage sees it.
 const pending = new Map<string, { details: Details; screenshot: string }>()
 async function open(hash = '') {
-  const [existing] = await chrome.tabs.query({ url: libraryUrl + '*' })
+  const available = await chrome.tabs.query({ url: libraryUrl + '*' })
+  const existing = available.find((t) => !t.url?.includes('#crop/'))
   if (existing?.id) {
     await chrome.tabs.update(existing.id, { active: true, ...(hash ? { url: libraryUrl + hash } : {}) })
     await chrome.windows.update(existing.windowId, { focused: true })

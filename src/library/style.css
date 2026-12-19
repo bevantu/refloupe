@@ -2053,3 +2053,264 @@ body:has(dialog[open]) {
     columns: 1;
   }
 }
+
+/* Keep evidence markers in image coordinates even when the viewer letterboxes. */
+.viewer {
+  container-type: size;
+}
+.view-art {
+  display: grid;
+  place-items: center;
+}
+.art-space {
+  position: relative;
+  display: block;
+}
+.art-space img {
+  display: block;
+}
+.art-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  height: 30px;
+  width: 30px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px var(--brand),
+    0 0 0 10px #ff592e50,
+    0 3px 10px #18141075;
+  pointer-events: none;
+}
+.pin-label {
+  background: #232421ed;
+  color: #fff;
+  position: absolute;
+  bottom: 12px;
+  max-width: calc(100% - 28px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  padding: 8px 12px;
+  border-radius: 20px;
+  box-shadow: 0 4px 12px #25251f30;
+}
+.pin-label span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pin-label svg,
+.pin-toggle svg {
+  width: 15px;
+  height: 15px;
+}
+.technique-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pin-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--soft);
+  border-radius: 6px;
+  padding: 3px 7px;
+  background: var(--panel);
+}
+.pin-toggle:hover,
+.pin-toggle[aria-pressed='true'] {
+  background: #fff0e9;
+  color: #b53714;
+}
+
+.pin-label.pin-high {
+  bottom: auto;
+  top: 12px;
+  left: 12px;
+  max-width: calc(100% - 125px);
+}
+.clip-stage {
+  height: clamp(145px, 34vh, 365px);
+  margin: 15px 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #131412;
+}
+.clip-stage video {
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+}
+.clip-tasks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.clip-tasks .caption {
+  margin: 0;
+}
+.clip-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 18px;
+}
+.clip-shot {
+  position: relative;
+  min-width: 0;
+}
+.clip-shot .clip-thumb {
+  font-size: 11px;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+}
+.clip-shot img {
+  display: block;
+  height: 58px;
+  width: 100%;
+  object-fit: cover;
+  object-position: top center;
+  border-radius: 7px;
+  margin-bottom: 4px;
+  background: var(--well);
+}
+.clip-shot .icon {
+  position: absolute;
+  right: -5px;
+  top: -5px;
+  background: #242521e0;
+  color: white;
+  border-radius: 50%;
+  width: 19px;
+  height: 19px;
+}
+.clip-shot .icon svg {
+  width: 13px;
+  height: 13px;
+}
+@media (max-width: 540px) {
+  .clip-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .clip-tasks .caption {
+    flex-basis: 100%;
+  }
+  .dropzone {
+    padding: 12px;
+    text-align: center;
+  }
+}
+
+/* Short laptop windows still need the project field and primary action in view. */
+@media (min-width: 901px) and (max-height: 740px) {
+  .app .top,
+  .side-head {
+    height: 64px;
+  }
+  .side-scroll {
+    padding-block: 10px;
+  }
+  .side-scroll .nav {
+    height: 36px;
+  }
+  .main-inner {
+    padding-top: 20px;
+  }
+  .title-row {
+    margin-bottom: 16px;
+  }
+  .intro {
+    min-height: 0;
+    padding-block: 18px;
+    gap: 22px;
+  }
+  .intro p {
+    margin: 4px 0 12px;
+  }
+  .intro-mark {
+    scale: 0.82;
+  }
+  .section-title {
+    margin: 21px 0 13px;
+  }
+  .detail .top {
+    height: 56px;
+  }
+  .detail-main {
+    height: calc(100dvh - 56px);
+  }
+  .media-panel,
+  .analysis-panel {
+    padding-block: 20px;
+  }
+  .analysis-panel {
+    padding-inline: clamp(22px, 2vw, 36px);
+  }
+  .analysis-form .muted {
+    margin-top: 5px;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .analysis-form .field,
+  .analysis-form .modes,
+  .analysis-form .field + .full {
+    margin-top: 14px;
+  }
+  .analysis-form .field textarea {
+    height: 65px;
+    min-height: 64px;
+    display: block;
+  }
+  .analysis-form .field select {
+    padding-block: 8px;
+  }
+  .analysis-form .modes button {
+    flex-direction: row;
+    align-items: center;
+    gap: 9px;
+    padding: 11px 12px;
+  }
+  .analysis-form .modes button > svg {
+    width: 18px;
+  }
+  .analysis-form .modes button > svg:last-child {
+    top: 12px;
+    right: 10px;
+  }
+  .analysis-form .modes button small {
+    margin-top: 2px;
+  }
+  .analysis-form .privacy {
+    margin-top: 9px;
+  }
+  .viewer {
+    height: clamp(228px, 47dvh, 340px);
+  }
+  .strip {
+    padding-bottom: 12px;
+  }
+  .meta {
+    margin-top: 19px;
+    padding-top: 14px;
+  }
+  .report-top {
+    margin-bottom: 10px;
+  }
+}
+@media (min-width: 901px) and (max-height: 620px) {
+  .analysis-form:has(.thumbs) .muted {
+    display: none;
+  }
+  .analysis-form .field,
+  .analysis-form .modes {
+    margin-top: 12px;
+  }
+}

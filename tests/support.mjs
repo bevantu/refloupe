@@ -1,12 +1,14 @@
 import { chromium } from 'playwright'
 import { resolve, join } from 'node:path'
-import { mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { install } from '../bridge/install.mjs'
+import { pathToFileURL } from 'node:url'
+const bundle = process.env.DESIGN_LENS_BUNDLE || '.'
+const { install, quote } = await import(pathToFileURL(resolve(bundle, 'bridge/install.mjs')).href)
 import { EXTENSION_ID } from '../bridge/identity.mjs'
 export const base = 'chrome-extension://' + EXTENSION_ID + '/'
 export async function setup({ native = false, fixture = false } = {}) {
-  const ext = resolve('extension'),
+  const ext = resolve(bundle, 'extension'),
     root = await mkdtemp(join(tmpdir(), 'design-lens-test-'))
   const profile = join(root, 'profile')
   const env = {
@@ -19,6 +21,19 @@ export async function setup({ native = false, fixture = false } = {}) {
       await install({ root: join(root, 'Library', 'Application Support'), browser })
     }
     await install({ root, browser: 'profile' })
+    if (fixture) {
+      for (const base of [root, join(root, 'Library', 'Application Support')]) {
+        const launcher = join(base, 'Design Lens', 'bridge', 'run')
+        await writeFile(
+          launcher,
+          '#!/bin/sh\nexec ' +
+            quote(process.execPath) +
+            ' ' +
+            quote(resolve('tests/fixture-host.mjs')) +
+            ' "$@"\n',
+        )
+      }
+    }
   }
   await mkdir('artifacts', { recursive: true })
   const context = await chromium.launchPersistentContext(profile, {

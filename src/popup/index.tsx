@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, Scan, Monitor, Check, LoaderCircle, GalleryVerticalEnd } from 'lucide-react'
-import { library } from '../shared/db.ts'
+import { collectionCount } from '../shared/db.ts'
 import { type Intent, type Reply, validUrl, readable } from '../shared/model.ts'
 import './style.css'
 function Popup() {
@@ -12,7 +12,7 @@ function Popup() {
     [saved, setSaved] = useState<Reply>()
   useEffect(() => {
     void chrome.tabs.query({ active: true, currentWindow: true }).then(([t]) => setTab(t))
-    void library().then((l) => setCount(l.items.length))
+    void collectionCount().then(setCount)
   }, [])
   const allowed = !!validUrl(tab?.url) && !tab?.url?.startsWith('https://chromewebstore.google.com/')
   async function act(intent: Intent) {

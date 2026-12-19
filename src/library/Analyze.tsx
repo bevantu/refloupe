@@ -7,6 +7,7 @@ import {
   ChevronDown,
   Clipboard,
   Compass,
+  Crosshair,
   Layers3,
   Lightbulb,
   ListChecks,
@@ -114,7 +115,7 @@ function Launch({
       )}
       <p className="caption privacy">
         {linked
-          ? '点击分析会把所选画面、抽样色值及需求发给本机 Codex，使用当前 ChatGPT 账号的额度。'
+          ? '点击分析会把所选画面、录屏时间点（如有）、抽样色值及需求发给本机 Codex，使用当前 ChatGPT 账号的额度。'
           : '连接需要本机分析助手。也可以复制分析要求，附上原图发给自己的 AI。'}
       </p>
       {!linked && (
@@ -161,9 +162,9 @@ export function AnalysisForm({
     lens: initial?.lens || '综合',
     project: initial?.project || '',
   })
-  const [ids, setIds] = useState(item.shots),
+  const [excluded, setExcluded] = useState<string[]>([]),
     [error, setError] = useState('')
-  const selected = item.shots.filter((s) => ids.includes(s))
+  const selected = item.shots.length === 1 ? item.shots : item.shots.filter((s) => !excluded.includes(s))
   async function launch() {
     setError('')
     const inputs = selected.map((id) => ({
@@ -189,22 +190,31 @@ export function AnalysisForm({
       <p className="muted">从画面里找出有用的技巧，生成可直接交给 AI 的设计要求。</p>
       {item.shots.length > 1 && (
         <div className="field">
-          选择画面
+          选择画面　
+          <small>
+            已选 {selected.length} / {item.shots.length}
+          </small>
           <div className="thumbs">
             {item.shots.map((id, i) => (
               <button
                 key={id}
-                className={'thumb ' + (ids.includes(id) ? 'active' : '')}
+                className={'thumb ' + (selected.includes(id) ? 'active' : '')}
                 aria-label={'选择画面 ' + (i + 1)}
-                aria-pressed={ids.includes(id)}
-                onClick={() => setIds(ids.includes(id) ? ids.filter((s) => s !== id) : [...ids, id])}
+                aria-pressed={selected.includes(id)}
+                onClick={() =>
+                  setExcluded(excluded.includes(id) ? excluded.filter((s) => s !== id) : [...excluded, id])
+                }
               >
                 <Thumb id={id} />
-                {ids.includes(id) && <Check />}
+                {selected.includes(id) && <Check />}
               </button>
             ))}
           </div>
         </div>
+      )}
+      {!selected.length && <p className="caption">至少选一张画面才能分析。</p>}
+      {item.reports.length >= 15 && (
+        <p className="caption">每件作品保留最近 15 份报告。继续前可先导出最早的一份。</p>
       )}
       <AnalysisOptions params={params} set={set} />
       <Launch {...{ params, linked, settings, notify }} run={launch} blocked={!selected.length} other={!!job} />
@@ -276,6 +286,9 @@ export function Mix({
               </label>
             ))}
           </div>
+          {items[0].reports.length >= 15 && (
+            <p className="caption">每件作品保留最近 15 份报告。继续前可先导出最早的一份。</p>
+          )}
           <AnalysisOptions params={params} set={set} />
           <Launch {...{ params, linked, settings, notify }} run={launch} blocked={busy} other={!!job} />
           {error && (
@@ -294,12 +307,16 @@ export function ReportView({
   notify,
   reanalyze,
   select,
+  marked,
+  mark,
 }: {
   item: Item
   analysis: Analysis
   notify: Notice
   reanalyze: () => void
   select: (index: number) => void
+  marked: number
+  mark: (index: number) => void
 }) {
   const [page, setPage] = useState<'read' | 'copy'>('read')
   const r = analysis.result
@@ -337,7 +354,13 @@ export function ReportView({
           <BookOpen />
           设计拆解
         </button>
-        <button className={page === 'copy' ? 'on' : ''} onClick={() => setPage('copy')}>
+        <button
+          className={page === 'copy' ? 'on' : ''}
+          onClick={() => {
+            mark(-1)
+            setPage('copy')
+          }}
+        >
           <Clipboard />
           AI 提示词
         </button>
@@ -375,7 +398,22 @@ export function ReportView({
             </h3>
             {r.techniques.map((t, i) => (
               <div key={i} className="technique">
-                <h4>{t.term}</h4>
+                <div className="technique-head">
+                  <h4>{t.term}</h4>
+                  {t.spot &&
+                    t.spot.image > 0 &&
+                    item.shots.includes(analysis.frameIds?.[t.spot.image - 1] ?? '') && (
+                      <button
+                        className="pin-toggle"
+                        aria-pressed={marked === i}
+                        aria-label={'查看位置 ' + t.term}
+                        onClick={() => mark(marked === i ? -1 : i)}
+                      >
+                        <Crosshair />
+                        {marked === i ? '收起标记' : '看位置'}
+                      </button>
+                    )}
+                </div>
                 <p>{t.meaning}</p>
                 <p>{t.evidence}</p>
               </div>
@@ -404,6 +442,7 @@ export function ReportView({
           <button
             className="btn solid full"
             onClick={() => {
+              mark(-1)
               setPage('copy')
               document.querySelector('.analysis-panel')?.scrollTo({ top: 0, behavior: 'smooth' })
               document.querySelector('.tabs')?.scrollIntoView({ block: 'nearest' })

@@ -1,4 +1,4 @@
-import { site, type Site } from './model.ts'
+import { type Site } from './model.ts'
 const media: Record<Site, string[]> = {
   Dribbble: ['dribbble.com'],
   Behance: ['behance.net'],
@@ -38,7 +38,7 @@ export const siteConfig: Record<Site, { link: string; card: string; author: stri
   Behance: {
     link: 'a[href*="/gallery/"]',
     card: '[class*="ProjectCover-root"],[class*="ProjectCoverNeue-root"],[class*="ProjectCover-cover"],article',
-    author: '[class*="Owner"] a,[class*="owner"] a,[class*="Owners"]',
+    author: '[class*="Owner"] a,[class*="owner"] a,a[class*="Owner"],a[class*="owner"],[class*="Owners"]',
     name: '[class*="Title-title"],[class*="ProjectCover-title"]',
   },
   Layers: {
@@ -69,7 +69,4 @@ export function assetUrl(website: Site, src: string) {
     if (!target || !allowAsset(website, new URL(target, u.origin).href)) return ''
   }
   return u.href
-}
-export function sameSite(website: Site, path: string) {
-  return site(path) === website
 }

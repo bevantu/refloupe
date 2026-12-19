@@ -18,6 +18,8 @@ const inputFiles = async (selector, paths) => page.locator(selector).setInputFil
 try {
   await checkWidth(1440, 920)
   await snap('welcome')
+  await checkWidth(1224, 589)
+  await snap('laptop')
   await checkWidth(390, 844)
   await snap('mobile')
   await click('打开导航')
@@ -35,6 +37,30 @@ try {
   assert.equal(await page.locator('.palette button').count(), 6)
   await dismiss()
   await snap('details')
+  const mark = page.locator('.pin-toggle')
+  assert.equal(await mark.count(), 2)
+  await mark.first().click()
+  await page.locator('.art-pin').waitFor()
+  await snap('pin')
+  async function checkPin(x, y) {
+    const pin = await page.locator('.art-pin').boundingBox()
+    const image = await page.locator('.art-space img').boundingBox()
+    assert.ok(Math.abs(pin.x + pin.width / 2 - image.x - image.width * x) < 1)
+    assert.ok(Math.abs(pin.y + pin.height / 2 - image.y - image.height * y) < 1)
+    assert.ok(Math.abs(image.width / image.height - 1440 / 1050) < 0.01)
+  }
+  await checkPin(0.96, 0.45)
+  await mark.last().click()
+  await checkPin(0.14, 0.8)
+  await checkWidth(390, 844)
+  await checkPin(0.14, 0.8)
+  const badge = await page.locator('.pin-label').boundingBox()
+  const marker = await page.locator('.art-pin').boundingBox()
+  assert.ok(badge.y + badge.height < marker.y)
+  await snap('mobile-pin')
+  await page.keyboard.press('Escape')
+  await page.locator('.art-pin').waitFor({ state: 'detached' })
+  await checkWidth(1440, 920)
   await click('放大查看')
   await page.locator('.zoom img').click()
   await page.keyboard.press('Escape')
@@ -110,6 +136,24 @@ try {
   assert.equal(await title(), '财务与投资概览')
   await dismiss()
   await snap('multi')
+  await checkWidth(1224, 589)
+  await snap('laptop-detail')
+  const cta = await page.locator('.analysis-form .full').boundingBox()
+  const desc = await page.locator('.analysis-form textarea').boundingBox()
+  assert.ok(cta.y + cta.height < 589 && cta.y >= desc.y + desc.height, JSON.stringify({ cta, desc }))
+  await checkWidth(1440, 920)
+  await click('选择画面 1')
+  await click('选择画面 2')
+  await text('至少选一张画面才能分析。').waitFor()
+  await inputFiles('.strip input[type=file]', 'public/samples/orbit.webp')
+  await button('选择画面 3').waitFor()
+  assert.equal(await button('选择画面 3').getAttribute('aria-pressed'), 'true')
+  assert.equal(await button('选择画面 1').getAttribute('aria-pressed'), 'false')
+  await click('移除这张')
+  await click('移除')
+  await button('选择画面 3').waitFor({ state: 'detached' })
+  await click('选择画面 1')
+  await click('选择画面 2')
   await click('灵感库')
   await page.getByRole('heading', { name: /产品参考/ }).waitFor()
   await click('管理文件夹')
@@ -160,16 +204,37 @@ try {
   for (const [i, [name, host, path, card, author]] of sites.entries()) {
     const tab = await context.newPage()
     const url = 'https://' + host + '/review'
-    const body = `<meta charset="utf-8"><title>作品精选</title><style>body{margin:80px;font:20px sans-serif}img{display:block;width:520px;height:380px}</style>
+    // A transparent project link overlays a pointer-events:none cover on Behance.
+    // The author and link are siblings of the image rather than its ancestors.
+    const behance = name === 'Behance'
+    const imageURL = 'https://mir-s3-cdn-cf.behance.net/design-lens-test/fixture.webp'
+    if (behance)
+      await context.route(imageURL, (r) =>
+        r.fulfill({ path: 'public/samples/orbit.webp', contentType: 'image/webp' }),
+      )
+    const body = behance
+      ? `<meta charset="utf-8"><title>设计练习</title>
+    <style>body{font-family:sans-serif;margin:84px} .Cover-wrapper{position:relative;width:400px} .Cover-overlay{position:absolute;inset:0} .Cover-overlay a{display:block;width:100%;height:100%} img{display:block;width:400px;pointer-events:none}</style>
+    <div class="ProjectCoverNeue-root-fixture">
+      <div class="ProjectCoverNeue-cover-fixture">
+        <div class="Cover-wrapper">
+          <img alt="Behance 练习" src="${imageURL}">
+          <div class="Cover-overlay"><a class="ProjectCoverNeue-coverLink" href="/${path}" aria-label="作品详情"></a></div>
+        </div>
+        <div><a class="Owners-owner-test" href="/artist">设计者 ${i + 1}</a></div>
+      </div>
+    </div>`
+      : `<meta charset="utf-8"><title>作品精选</title><style>body{margin:80px;font:20px sans-serif}img{display:block;width:520px;height:380px}</style>
    <article class="${card}" data-testid="card"><a href="/${path}"><img alt="${name} 练习" src="/exercise.webp"></a><div class="Owner"><a class="${author}" data-testid="app-name" href="/artist">设计者 ${i + 1}</a></div></article>`
     await tab.route('**/*', async (r) => {
+      if (r.request().url() === imageURL) return r.fallback()
       if (r.request().url() === url) return r.fulfill({ body, contentType: 'text/html' })
       if (r.request().url().endsWith('exercise.webp'))
         return r.fulfill({ path: 'public/samples/' + samples[i] + '.webp', contentType: 'image/webp' })
       return r.abort()
     })
     await tab.goto(url)
-    const image = tab.locator('img').first()
+    const image = tab.locator(behance ? '.Cover-overlay a' : 'img').first()
     await image.hover()
     const hostElement = tab.locator('html > div[style*="2147483646"]')
     await hostElement.waitFor({ state: 'attached' })

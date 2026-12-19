@@ -210,6 +210,7 @@ async function main() {
   }
   const controller = new AbortController()
   let started = false
+  process.once('SIGTERM', () => controller.abort())
   process.stdin.on('end', () => controller.abort())
   process.stdout.on('error', () => controller.abort())
   let header = Buffer.alloc(0),
