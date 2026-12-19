@@ -1,0 +1,11 @@
+node_modules/
+extension/
+artifacts/
+release/
+.test-*/
+.DS_Store
+*.log
+.env*
+*.pem
+*_rsa
+auth.json

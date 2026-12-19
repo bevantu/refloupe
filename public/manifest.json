@@ -1,0 +1,45 @@
+{
+  "name": "Design Lens · 设计灵感库",
+  "version": "0.1.0",
+  "description": "一键收藏五大设计网站的作品，也可在其他网页框选截图。在本机整理、提取配色，按需连接 Codex 拆解设计与生成提示词。",
+  "manifest_version": 3,
+  "minimum_chrome_version": "120",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAn46hmXGFBaOaTnGVEvkqcQlCh+B9lG3BMAW0CugIqDjkuUiHmaFJ6zouwgzfA3KTNKafYLoX4rZIqSE9vQt3CV4lYY0bsrQCkUd/y+T3L/vCvjlZyMyhJD5wOBBcBJVlqAAo4NO+AcTC/31d8HkfqptD69h9aXKVMjRkexS0IWwY5dyKgJ1EODo6cXDHmQUr/bpcQP1mbGwl/3+GF83t4Y3ugsg6scMm6/ArecFmFSBxLcXF5zOYHnhHhQhAfIZkAA7TxKpYqChClkRUVYMuH99cB1o6pFlyO1uXe61eSFdhaPIHqr96p0otNa5bZRaTRxrTCQ4S+ruEzaTaWltRrQIDAQAB",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "permissions": ["activeTab", "storage", "nativeMessaging", "unlimitedStorage"],
+  "host_permissions": [
+    "https://*.dribbble.com/*",
+    "https://*.behance.net/*",
+    "https://*.layers.to/*",
+    "https://*.awwwards.com/*",
+    "https://*.mobbin.com/*",
+    "https://*.layers-r2.com/*",
+    "https://*.mobbin.design/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.dribbble.com/*",
+        "https://*.behance.net/*",
+        "https://*.layers.to/*",
+        "https://*.awwwards.com/*",
+        "https://*.mobbin.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "background": { "service_worker": "worker.js" },
+  "action": { "default_popup": "popup.html", "default_title": "Design Lens · 收藏当前画面或打开灵感库" },
+  "options_page": "library.html",
+  "commands": {
+    "capture": {
+      "description": "框选收藏当前画面",
+      "suggested_key": { "default": "Alt+Shift+S", "mac": "Alt+Shift+S" }
+    },
+    "library": { "description": "打开设计灵感库" }
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; base-uri 'none';"
+  }
+}

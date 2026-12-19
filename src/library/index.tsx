@@ -1,0 +1,207 @@
+import { createRoot } from 'react-dom/client'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { AlertCircle, ArrowRight, Check, X } from 'lucide-react'
+import { library, saveAnalysis, subscribe } from '../shared/db.ts'
+import { readable, type Library, type Params } from '../shared/model.ts'
+import { analyze, type Input } from '../shared/analysis.ts'
+import { Gallery } from './Gallery.tsx'
+import { Detail } from './Detail.tsx'
+import { Settings } from './Settings.tsx'
+import { Crop } from './Crop.tsx'
+import { Mix, type Job } from './Analyze.tsx'
+import { ImportForm } from './Import.tsx'
+import { go, Loader } from './common.tsx'
+import './style.css'
+
+function App() {
+  const [route, setRoute] = useState(location.hash.slice(1)),
+    [data, setData] = useState<Library>(),
+    [err, setErr] = useState('')
+  const [message, say] = useState(''),
+    [search, setSearch] = useState(''),
+    [settings, setSettings] = useState(false),
+    [linked, setLinked] = useState(false)
+  const [files, setFiles] = useState<File[]>(),
+    [mix, setMix] = useState<Library['items']>(),
+    [job, setJob] = useState<Job>()
+  const jobActive = useRef(false),
+    previous = useRef(''),
+    timer = useRef(0)
+  const notify = useCallback((text: string) => {
+    clearTimeout(timer.current)
+    say(text)
+    timer.current = window.setTimeout(() => say(''), 4100)
+  }, [])
+  const showSettings = () => setSettings(true)
+  const item = route.startsWith('item/') ? data?.items.find((it) => it.id === route.slice(5)) : undefined
+  const crop = route.startsWith('crop/')
+  const view = route || 'all'
+  const refresh = useCallback(async () => {
+    try {
+      setData(await library())
+    } catch (e) {
+      setErr(readable(e))
+    }
+  }, [])
+  useEffect(() => {
+    void refresh()
+    const stop = subscribe(refresh)
+    const hash = () => {
+      const path = location.hash.slice(1)
+      setRoute(path)
+      setMix(undefined)
+      setFiles(undefined)
+      setSettings(false)
+      window.scrollTo(0, 0)
+      if (path === 'capture-error') {
+        notify('此页无法截图，请在普通网页使用。')
+        go('')
+      }
+    }
+    window.addEventListener('hashchange', hash)
+    if (view === 'capture-error') hash()
+    const focus = () => void refresh()
+    window.addEventListener('focus', focus)
+    const listen = (delta: Record<string, chrome.storage.StorageChange>) => {
+      if (delta.linked) setLinked(!!delta.linked.newValue)
+    }
+    chrome.storage.local.onChanged.addListener(listen)
+    void chrome.storage.local.get('linked').then((v) => setLinked(v.linked === true))
+    return () => {
+      stop()
+      window.removeEventListener('hashchange', hash)
+      window.removeEventListener('focus', focus)
+      chrome.storage.local.onChanged.removeListener(listen)
+    }
+  }, [])
+  useEffect(() => {
+    if (!route.includes('/')) previous.current = route
+    const drop = (e: DragEvent) => {
+      e.preventDefault()
+      if (!crop && !item && e.dataTransfer?.files.length && !document.querySelector('dialog[open]'))
+        setFiles([...e.dataTransfer.files])
+    }
+    const paste = (e: ClipboardEvent) => {
+      if (!crop && !item && e.clipboardData?.files.length && !document.querySelector('dialog[open]'))
+        setFiles([...e.clipboardData.files])
+    }
+    const over = (e: DragEvent) => e.preventDefault()
+    document.addEventListener('paste', paste)
+    window.addEventListener('drop', drop)
+    window.addEventListener('dragover', over)
+    return () => {
+      document.removeEventListener('paste', paste)
+      window.removeEventListener('drop', drop)
+      window.removeEventListener('dragover', over)
+    }
+  }, [route, item, crop])
+  const start = async (id: string, params: Params, inputs: Input[], combine: boolean) => {
+    if (jobActive.current) throw Error('请等待正在进行的分析结束。')
+    if (!linked) throw Error('请先连接 ChatGPT。')
+    jobActive.current = true
+    const c = new AbortController()
+    setJob({ id, started: Date.now(), mode: params.mode, cancel: () => c.abort() })
+    try {
+      const result = await analyze(params, inputs, combine, c.signal)
+      if (c.signal.aborted) return false
+      await saveAnalysis(id, result)
+      await refresh()
+      notify('分析已完成，报告已保存到作品')
+      return true
+    } catch (e) {
+      if (!c.signal.aborted) {
+        notify(readable(e))
+        throw e
+      }
+      notify('已停止分析')
+      return false
+    } finally {
+      setJob(undefined)
+      jobActive.current = false
+    }
+  }
+  const actions = { notify, linked, settings: showSettings, job, start }
+  const back = () => go(previous.current)
+  if (err)
+    return (
+      <div className="empty">
+        <AlertCircle />
+        <h3>无法打开灵感库</h3>
+        <p>{err}</p>
+        <button className="btn" onClick={() => location.reload()}>
+          重试
+        </button>
+      </div>
+    )
+  if (!data)
+    return (
+      <div className="empty">
+        <Loader />
+      </div>
+    )
+  const busyItem = job && data.items.find((it) => it.id === job.id)
+  return (
+    <>
+      {crop ? (
+        <Crop key={route} id={route.slice(5)} notify={notify} />
+      ) : item ? (
+        <Detail key={item.id} item={item} folders={data.folders} back={back} {...actions} />
+      ) : route.startsWith('item/') ? (
+        <div className="empty">
+          <h3>这件作品已移除</h3>
+          <button className="btn" onClick={back}>
+            返回灵感库
+          </button>
+        </div>
+      ) : (
+        <Gallery
+          {...data}
+          {...actions}
+          view={view}
+          search={search}
+          setSearch={setSearch}
+          addFiles={() => setFiles([])}
+          combine={setMix}
+        />
+      )}
+      {files && (
+        <ImportForm
+          initial={files}
+          folders={data.folders}
+          destination={data.folders.find((f) => f.id === view)?.id || ''}
+          close={() => setFiles(undefined)}
+          notify={notify}
+        />
+      )}
+      {mix && <Mix {...actions} items={mix} close={() => setMix(undefined)} />}
+      {settings && (
+        <Settings
+          notify={notify}
+          linked={linked}
+          onLink={(next) => {
+            setLinked(next)
+            void chrome.storage.local.set({ linked: next })
+          }}
+          close={() => setSettings(false)}
+        />
+      )}
+      {busyItem && !mix && item?.id !== busyItem.id && (
+        <button className="job-indicator" onClick={() => go('item/' + busyItem.id)}>
+          <Loader />
+          分析中 · {busyItem.title.slice(0, 20)}
+          <ArrowRight />
+        </button>
+      )}
+      {message && (
+        <div className="toast" role="status">
+          {!message.includes('请') && <Check />}
+          {message}
+          <button aria-label="关闭提示" onClick={() => say('')}>
+            <X />
+          </button>
+        </div>
+      )}
+    </>
+  )
+}
+createRoot(document.getElementById('root')!).render(<App />)
