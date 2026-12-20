@@ -20,7 +20,7 @@ try {
   await button('开始快速分析').click()
   await page.locator('.working').waitFor()
   await snap('working')
-  await page.locator('.report,.analysis-form .error').first().waitFor({ timeout: 220000 })
+  await page.locator('.report,.analysis-form .error').first().waitFor({ timeout: 320000 })
   if (await page.locator('.analysis-form .error').count())
     throw Error(await page.locator('.analysis-form .error').textContent())
   console.log('elapsed', (Date.now() - began) / 1000, await page.locator('.lead').textContent())
@@ -33,6 +33,9 @@ try {
     await snap('actual-pin')
   }
   await button('AI 提示词').click()
+  const generic = await page.locator('.prompt').innerText()
+  assert.doesNotMatch(generic, /徒步|登山|步道|路线收藏/)
+  await button('项目提示词').click()
   const text = await page.locator('.prompt').innerText()
   console.log('prompt', text.slice(0, 160))
   await snap('actual-prompt')

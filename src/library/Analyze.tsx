@@ -17,6 +17,7 @@ import {
   Settings2,
   Sparkles,
   Square,
+  Ruler,
 } from 'lucide-react'
 import {
   lenses,
@@ -30,6 +31,9 @@ import {
 import { designText, manualBrief, type Input } from '../shared/analysis.ts'
 import { CopyButton, Dialog, Loader, Thumb, stamp } from './common.tsx'
 import { download } from '../shared/backup.ts'
+
+import { Rules, Prompts } from './Language.tsx'
+import { Measurements } from './Measurements.tsx'
 
 export type Job = { id: string; started: number; mode: Mode; cancel: () => void }
 export type AnalysisActions = {
@@ -53,7 +57,7 @@ function AnalysisOptions({ params, set }: { params: Params; set: (p: Params) => 
             {mode === 'quick' ? <Lightbulb /> : <Layers3 />}
             <span>
               <strong>{mode === 'quick' ? '快速分析' : '深度分析'}</strong>
-              <small>{mode === 'quick' ? '提炼关键手法' : '展开细节与实践步骤'}</small>
+              <small>{mode === 'quick' ? '提炼关键手法' : '量测圆角、比例与配色'}</small>
             </span>
             {params.mode === mode && <Check />}
           </button>
@@ -70,7 +74,7 @@ function AnalysisOptions({ params, set }: { params: Params; set: (p: Params) => 
         </select>
       </label>
       <label className="field">
-        应用到我的项目 <small>可选</small>
+        应用到我的项目 <small>可选，填写后另生成项目提示词</small>
         <textarea
           rows={3}
           value={params.project}
@@ -90,6 +94,7 @@ function Launch({
   params,
   notify,
   other,
+  focus,
 }: {
   run: () => void
   blocked: boolean
@@ -98,6 +103,7 @@ function Launch({
   params: Params
   notify: Notice
   other: boolean
+  focus?: string[]
 }) {
   return (
     <>
@@ -115,11 +121,11 @@ function Launch({
       )}
       <p className="caption privacy">
         {linked
-          ? '点击分析会把所选画面、录屏时间点（如有）、抽样色值及需求发给本机 Codex，使用当前 ChatGPT 账号的额度。'
+          ? '点击分析会把所选画面、录屏时间点（如有）、色值、量测结果（深度分析）及需求发给本机 Codex，使用当前 ChatGPT 账号的额度。'
           : '连接需要本机分析助手。也可以复制分析要求，附上原图发给自己的 AI。'}
       </p>
       {!linked && (
-        <CopyButton notify={notify} value={manualBrief(params)}>
+        <CopyButton notify={notify} value={manualBrief(params, focus)}>
           复制分析要求
         </CopyButton>
       )}
@@ -156,11 +162,12 @@ export function AnalysisForm({
   job,
   back,
   initial,
-}: { item: Item; back?: () => void; initial?: Analysis } & AnalysisActions) {
+  project,
+}: { item: Item; back?: () => void; initial?: Analysis; project: string } & AnalysisActions) {
   const [params, set] = useState<Params>({
     mode: initial?.mode || 'quick',
     lens: initial?.lens || '综合',
-    project: initial?.project || '',
+    project,
   })
   const [excluded, setExcluded] = useState<string[]>([]),
     [error, setError] = useState('')
@@ -187,7 +194,7 @@ export function AnalysisForm({
           </button>
         )}
       </div>
-      <p className="muted">从画面里找出有用的技巧，生成可直接交给 AI 的设计要求。</p>
+      <p className="muted">提取造型、排版和交互规律，默认生成不限定产品的设计语言。</p>
       {item.shots.length > 1 && (
         <div className="field">
           选择画面　
@@ -290,7 +297,13 @@ export function Mix({
             <p className="caption">每件作品保留最近 15 份报告。继续前可先导出最早的一份。</p>
           )}
           <AnalysisOptions params={params} set={set} />
-          <Launch {...{ params, linked, settings, notify }} run={launch} blocked={busy} other={!!job} />
+          <Launch
+            {...{ params, linked, settings, notify }}
+            run={launch}
+            focus={notes}
+            blocked={busy}
+            other={!!job}
+          />
           {error && (
             <p className="error msg" role="alert">
               {error}
@@ -313,12 +326,13 @@ export function ReportView({
   item: Item
   analysis: Analysis
   notify: Notice
-  reanalyze: () => void
+  reanalyze: (draft?: string) => void
   select: (index: number) => void
   marked: number
   mark: (index: number) => void
 }) {
-  const [page, setPage] = useState<'read' | 'copy'>('read')
+  const [page, setPage] = useState<'read' | 'copy' | 'measure'>('read')
+  const [draft, change] = useState(analysis.project)
   const r = analysis.result
   const text = designText(item, analysis)
   return (
@@ -338,23 +352,42 @@ export function ReportView({
                 a.created === item.created
                   ? '示例 · '
                   : ''}
+                {!a.result.language ? '旧版 · ' : ''}
                 {a.mode === 'deep' ? '深度' : '快速'} · {a.lens} · {stamp(a.created)}
               </option>
             ))}
           </select>
           <ChevronDown />
         </label>
-        <button className="btn small" onClick={reanalyze}>
+        <button className="btn small" onClick={() => reanalyze()}>
           <Sparkles />
           再次分析
         </button>
       </div>
       <div className="tabs">
-        <button className={page === 'read' ? 'on' : ''} onClick={() => setPage('read')}>
+        <button
+          aria-pressed={page === 'read'}
+          className={page === 'read' ? 'on' : ''}
+          onClick={() => setPage('read')}
+        >
           <BookOpen />
           设计拆解
         </button>
+        {!!analysis.measures?.length && (
+          <button
+            aria-pressed={page === 'measure'}
+            className={page === 'measure' ? 'on' : ''}
+            onClick={() => {
+              mark(-1)
+              setPage('measure')
+            }}
+          >
+            <Ruler />
+            原图量测
+          </button>
+        )}
         <button
+          aria-pressed={page === 'copy'}
           className={page === 'copy' ? 'on' : ''}
           onClick={() => {
             mark(-1)
@@ -365,32 +398,40 @@ export function ReportView({
           AI 提示词
         </button>
       </div>
-      {analysis.inputs.length > 1 && <p className="caption">参考画面　{analysis.inputs.join('、')}</p>}
-      {analysis.project && <p className="caption">目标项目　{analysis.project}</p>}
+      {page === 'read' && analysis.inputs.length > 1 && (
+        <p className="caption">参考画面　{analysis.inputs.join('、')}</p>
+      )}
+      {page === 'read' && analysis.project && <p className="caption">目标项目　{analysis.project}</p>}
       {page === 'read' ? (
         <>
           <p className="lead">{r.summary}</p>
-          <section>
-            <h3>
-              <Compass />
-              设计方向
-            </h3>
-            <p>{r.direction}</p>
-          </section>
-          <section>
-            <h3>
-              <PanelTop />
-              布局与层级
-            </h3>
-            <p>{r.layout}</p>
-          </section>
-          <section>
-            <h3>
-              <PaletteIcon />
-              配色与审美
-            </h3>
-            <p>{r.aesthetics}</p>
-          </section>
+          {r.language ? (
+            <Rules report={r} />
+          ) : (
+            <>
+              <section>
+                <h3>
+                  <Compass />
+                  设计方向
+                </h3>
+                <p>{r.direction}</p>
+              </section>
+              <section>
+                <h3>
+                  <PanelTop />
+                  布局与层级
+                </h3>
+                <p>{r.layout}</p>
+              </section>
+              <section>
+                <h3>
+                  <PaletteIcon />
+                  配色与审美
+                </h3>
+                <p>{r.aesthetics}</p>
+              </section>
+            </>
+          )}
           <section>
             <h3>
               <Lightbulb />
@@ -422,10 +463,14 @@ export function ReportView({
           <section>
             <h3>
               <MousePointer2 />
-              交互与商业目标
+              {r.language ? '推测与待验证项' : '交互与商业目标'}
             </h3>
-            <p>{r.ux}</p>
-            <h4>需要验证</h4>
+            {!r.language && (
+              <>
+                <p>{r.ux}</p>
+                <h4>需要验证</h4>
+              </>
+            )}
             <p>{r.caution}</p>
           </section>
           <section>
@@ -451,47 +496,10 @@ export function ReportView({
             查看 AI 提示词 <ArrowRight />
           </button>
         </>
+      ) : page === 'measure' ? (
+        <Measurements analysis={analysis} />
       ) : (
-        <>
-          <section className="prompt-section">
-            <div className="panel-title">
-              <h3>设计关键词</h3>
-              <CopyButton value={r.keywords.join(', ')} notify={notify}>
-                复制关键词
-              </CopyButton>
-            </div>
-            <div className="chips">
-              {r.keywords.map((k, i) => (
-                <button
-                  className="chip"
-                  title="复制关键词"
-                  key={i}
-                  onClick={() =>
-                    navigator.clipboard
-                      .writeText(k)
-                      .then(() => notify('已复制 ' + k))
-                      .catch(() => notify(k))
-                  }
-                >
-                  {k}
-                </button>
-              ))}
-            </div>
-          </section>
-          <section>
-            <div className="panel-title">
-              <h3>完整提示词</h3>
-              <CopyButton value={r.prompt} notify={notify} primary>
-                复制提示词
-              </CopyButton>
-            </div>
-            <p className="prompt">{r.prompt}</p>
-          </section>
-          <button className="plain" onClick={reanalyze}>
-            <Sparkles />
-            换个项目，重新生成
-          </button>
-        </>
+        <Prompts {...{ analysis, notify, reanalyze, draft, change }} />
       )}
       <div className="report-foot">
         <CopyButton value={text} notify={notify}>

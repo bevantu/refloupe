@@ -1,0 +1,122 @@
+.report {
+  container-type: inline-size;
+}
+.report .tabs {
+  gap: clamp(8px, 4.4cqw, 25px);
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.report .tabs button {
+  font-size: 14px;
+  white-space: nowrap;
+  gap: 6px;
+}
+.language > .panel-title {
+  padding-bottom: 10px;
+}
+.language .rule {
+  border-top: 1px solid var(--line);
+}
+.language .rule > button {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 570;
+  width: 100%;
+  min-height: 50px;
+  text-align: left;
+}
+.rule button span {
+  font-size: 12px;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.language .rule > button svg {
+  margin-left: auto;
+  width: 16px;
+  color: var(--soft);
+  transition: transform 0.18s;
+}
+.rule.expanded > button span,
+.rule > button:hover,
+.rule.expanded > button {
+  color: var(--orange);
+}
+.rule.expanded > button svg {
+  transform: rotate(180deg);
+}
+.rule dl {
+  margin: 0 0 20px 29px;
+}
+.rule dt {
+  margin: 10px 0 3px;
+  color: var(--soft);
+  font-size: 12px;
+  font-weight: 550;
+}
+.rule dt:first-child {
+  margin-top: 0;
+}
+.rule dd {
+  font-size: 14px;
+  margin: 0;
+  color: #454541;
+  white-space: pre-line;
+}
+.rule dt:last-of-type {
+  color: var(--orange);
+}
+.rule dd:last-child {
+  color: var(--fg);
+}
+.language ul {
+  padding-left: 1.1em;
+}
+.language li::marker {
+  color: var(--brand);
+}
+.prompt-switch {
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  background: var(--well);
+  border-radius: 12px;
+}
+.prompt-switch button {
+  flex: 1;
+  min-height: 38px;
+  border-radius: 9px;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 550;
+}
+.prompt-switch [aria-pressed='true'] {
+  background: white;
+  color: var(--fg);
+  box-shadow: 0 1px 4px #0001;
+}
+.report .prompt-section {
+  margin-top: 18px;
+}
+.report .prompt-section .panel-title {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+@container (max-width:338px) {
+  .report .tabs button svg {
+    display: none;
+  }
+  .report .tabs button {
+    font-size: 13px;
+  }
+  .report .tabs {
+    justify-content: space-between;
+  }
+  .rule dl {
+    margin-left: 0;
+  }
+  .report .prompt {
+    padding: 14px;
+  }
+}

@@ -5,7 +5,7 @@ import { join, isAbsolute } from 'node:path'
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { EXTENSION_ID } from './identity.mjs'
-import { brief, roles, schema, isReport } from './contract.mjs'
+import { brief, roles, schema, compileReport, validMeasures } from './contract.mjs'
 
 const candidates = [
   '/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex',
@@ -17,7 +17,7 @@ const maxBytes = 24 * 1024 * 1024
 export function validate(x) {
   if (!x || !['analyze', 'status'].includes(x.type)) throw Error('请求无效。')
   if (x.type === 'status') return { type: 'status' }
-  const { images, mode, lens, project, note, palette, combine } = x
+  const { images, mode, lens, project, note, palette, combine, measures } = x
   if (
     !['quick', 'deep'].includes(mode) ||
     !Object.hasOwn(roles, lens) ||
@@ -32,6 +32,7 @@ export function validate(x) {
     !Array.isArray(images) ||
     images.length < 1 ||
     images.length > 6 ||
+    (measures !== undefined && (!validMeasures(measures, images.length) || mode !== 'deep')) ||
     images.some(
       (img) =>
         typeof img !== 'string' ||
@@ -45,7 +46,16 @@ export function validate(x) {
   return {
     type: 'analyze',
     images,
-    params: { mode, lens, project, note, palette, amount: images.length, combine: combine === true },
+    params: {
+      mode,
+      lens,
+      project: project.trim(),
+      note,
+      palette,
+      measures,
+      amount: images.length,
+      combine: combine === true,
+    },
   }
 }
 const stop = (child) => {
@@ -134,7 +144,7 @@ export async function processRequest(data, signal) {
   const cwd = await mkdtemp(join(tmpdir(), 'design-lens-'))
   try {
     const bin = await findCodex(cwd, signal)
-    if (request.type === 'status') return { ok: true, provider: 'ChatGPT · Codex' }
+    if (request.type === 'status') return { ok: true, provider: 'ChatGPT · Codex', languageVersion: 2 }
     const { params, images } = request
     const output = join(cwd, 'result.json'),
       spec = join(cwd, 'schema.json')
@@ -176,7 +186,7 @@ export async function processRequest(data, signal) {
       args.push('--image', path)
     }
     args.push('-')
-    const result = await run(bin, args, cwd, brief(params), params.mode === 'deep' ? 300000 : 180000, signal)
+    const result = await run(bin, args, cwd, brief(params), params.mode === 'deep' ? 480000 : 270000, signal)
     if (result.code !== 0) {
       if (/usage limit|rate limit|quota|429 |credits exhausted/i.test(result.output))
         throw Error('当前账号的用量受限，请在 ChatGPT 查看额度后再试。')
@@ -190,8 +200,7 @@ export async function processRequest(data, signal) {
     try {
       report = JSON.parse(await readFile(output, 'utf8'))
     } catch {}
-    if (!isReport(report)) throw Error('返回的分析不完整，请重新分析。')
-    return { ok: true, report }
+    return { ok: true, report: compileReport(report, params) }
   } finally {
     await rm(cwd, { recursive: true, force: true })
   }

@@ -1,4 +1,4 @@
-import { isReport } from '../../bridge/contract.mjs'
+import { isReport, validMeasures } from '../../bridge/contract.mjs'
 import { snapshot, merge } from './db.ts'
 import {
   clean,
@@ -43,6 +43,7 @@ function parseReports(data: Analysis[]) {
         lenses.includes(r.lens) &&
         Array.isArray(r.inputs) &&
         r.inputs.length <= maxShots &&
+        (r.measures === undefined || validMeasures(r.measures, r.inputs.length)) &&
         (r.frameIds === undefined ||
           (Array.isArray(r.frameIds) && r.frameIds.length === r.inputs.length && r.frameIds.every(uuid))),
     )
@@ -54,6 +55,7 @@ function parseReports(data: Analysis[]) {
       project: clean(r.project, 1600),
       inputs: r.inputs.map((x) => clean(x, 210)),
       frameIds: r.frameIds,
+      measures: r.measures,
     }
   })
 }

@@ -100,7 +100,7 @@ function Starters({ notify }: { notify: Notice }) {
             mode: 'quick',
             lens: '综合',
             created: it.created,
-            project: '移动端黑胶唱片收藏与试听工具',
+            project: '给吉他初学者练习和弦转换的指板训练页，显示本轮目标与开始练习。',
             inputs: [x.title],
             frameIds: [img.id],
             result: await (await fetch('samples/orbit.json')).json(),
@@ -167,7 +167,7 @@ function Starters({ notify }: { notify: Notice }) {
           <h3 className="demo-title">{preview.topic}</h3>
           <p className="body-copy">{preview.tip}</p>
           {preview.id === 'orbit' && (
-            <p className="caption">这张图附带一份实际生成的快速分析和提示词，打开示例不会消耗你的额度。</p>
+            <p className="caption">可对照通用设计语言和吉他练习项目的提示词，打开示例不会消耗额度。</p>
           )}
           <div className="actions">
             <button className="btn" onClick={() => setPreview(undefined)} disabled={!!busy}>

@@ -108,3 +108,18 @@ export async function forAnalysis(blob: Blob, deep: boolean) {
     bmp.close()
   }
 }
+
+// Read the saved raster before creating a smaller JPEG for the model.
+export async function measureFrame(blob: Blob) {
+  const bmp = await bitmap(blob)
+  try {
+    const { width, height } = bmp
+    const surface = new OffscreenCanvas(width, height)
+    const ctx = surface.getContext('2d')!
+    ctx.drawImage(bmp, 0, 0)
+    const { measure } = await import('./measure.ts')
+    return { width, height, ...measure(ctx.getImageData(0, 0, width, height).data, width, height) }
+  } finally {
+    bmp.close()
+  }
+}

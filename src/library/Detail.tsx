@@ -141,7 +141,7 @@ export function Detail({
   const [frame, setFrame] = useState(item.cover.id),
     [dialog, setDialog] = useState<'' | 'delete' | 'detach' | 'edit' | 'zoom'>(''),
     [busy, setBusy] = useState(false)
-  const [config, setConfig] = useState(false),
+  const [config, setConfig] = useState<string | null>(null),
     [ri, select] = useState(0),
     [marked, setMarked] = useState(-1)
   const viewer = useRef<HTMLDivElement>(null)
@@ -170,7 +170,7 @@ export function Detail({
     setMarked(-1)
     setFrame(id)
   }
-  function showForm(value: boolean) {
+  function showForm(value: string | null) {
     setMarked(-1)
     setConfig(value)
     panel.current?.scrollTo(0, 0)
@@ -396,17 +396,18 @@ export function Detail({
         </div>
         <div className="analysis-panel" ref={panel}>
           {working && <Working job={job} />}
-          {config || !report ? (
+          {config !== null || !report ? (
             <div hidden={working}>
               <AnalysisForm
                 {...actions}
                 item={item}
                 initial={report}
+                project={config ?? ''}
                 back={
                   report
                     ? () => {
                         select(0)
-                        showForm(false)
+                        showForm(null)
                       }
                     : undefined
                 }
@@ -415,10 +416,11 @@ export function Detail({
           ) : (
             !working && (
               <ReportView
+                key={report.created}
                 item={item}
                 analysis={report}
                 notify={notify}
-                reanalyze={() => showForm(true)}
+                reanalyze={(draft = '') => showForm(draft)}
                 marked={visible ? marked : -1}
                 mark={mark}
                 select={(i) => {

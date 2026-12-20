@@ -1,6 +1,6 @@
 {
   "name": "Design Lens · 设计灵感库",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "一键收藏五大设计网站的作品，也可在其他网页框选截图。在本机整理、提取配色，按需连接 Codex 拆解设计与生成提示词。",
   "manifest_version": 3,
   "minimum_chrome_version": "120",

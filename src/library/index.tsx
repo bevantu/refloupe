@@ -12,6 +12,8 @@ import { Mix, type Job } from './Analyze.tsx'
 import { ImportForm } from './Import.tsx'
 import { go, Loader } from './common.tsx'
 import './style.css'
+import './language.css'
+import './measurements.css'
 
 function App() {
   const [route, setRoute] = useState(location.hash.slice(1)),

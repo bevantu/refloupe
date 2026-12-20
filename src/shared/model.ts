@@ -12,7 +12,23 @@ export type Lens = (typeof lenses)[number]
 export type Mode = 'quick' | 'deep'
 export type Params = { mode: Mode; lens: Lens; project: string }
 export type Spot = { image: number; x: number; y: number }
+export type FrameMeasurements = import('./measure.ts').Measurement & { width: number; height: number }
+export type Axis =
+  | 'art'
+  | 'shape'
+  | 'space'
+  | 'type'
+  | 'color'
+  | 'surface'
+  | 'component'
+  | 'graphic'
+  | 'interaction'
+  | 'consistency'
+export type Facet = { observed: string; estimate: string; rule: string }
 export type Report = {
+  language?: Record<Axis, Facet>
+  boundaries?: string[]
+  application?: string
   summary: string
   direction: string
   layout: string
@@ -24,7 +40,13 @@ export type Report = {
   prompt: string
   caution: string
 }
-export type Analysis = Params & { result: Report; created: number; inputs: string[]; frameIds?: string[] }
+export type Analysis = Params & {
+  result: Report
+  created: number
+  inputs: string[]
+  frameIds?: string[]
+  measures?: FrameMeasurements[]
+}
 export type Shot = {
   id: string
   blob: Blob
