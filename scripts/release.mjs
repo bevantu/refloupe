@@ -34,6 +34,10 @@ const files = [
   ].map((name) => 'extension/' + name),
   ...[
     'contract.mjs',
+    'models.mjs',
+    'api.mjs',
+    'credentials.mjs',
+    'subscription.mjs',
     'host.mjs',
     'identity.mjs',
     'install.mjs',

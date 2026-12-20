@@ -1,10 +1,19 @@
+import { describeEngine, engineOf, type Engine, type Catalog, type Route } from '../../bridge/models.mjs'
 import { isReport, dimensions, stylePrompt, projectPrompt, ratioOf, rubric } from '../../bridge/contract.mjs'
 import type { Item, Analysis, Axis, Params, Report, FrameMeasurements } from './model.ts'
 import { forAnalysis, measureFrame } from './image.ts'
 import { shot } from './db.ts'
 
 const host = 'studio.designlens.codex'
-type Response = { ok: boolean; provider?: string; languageVersion?: number; report?: Report; error?: string }
+type Response = {
+  ok: boolean
+  catalog?: Catalog
+  engine?: Engine
+  settingsVersion?: number
+  languageVersion?: number
+  report?: Report
+  error?: string
+}
 export function request(payload: object, signal?: AbortSignal) {
   return new Promise<Response>((resolve, reject) => {
     if (signal?.aborted) {
@@ -23,7 +32,7 @@ export function request(payload: object, signal?: AbortSignal) {
       else resolve(data)
     }
     const abort = () => finish('已停止分析。')
-    const timer = setTimeout(() => finish('等待超时，请检查本机连接后重试。'), 515000)
+    const timer = setTimeout(() => finish('等待超时，请检查本机连接后重试。'), 560000)
     signal?.addEventListener('abort', abort, { once: true })
     port.onDisconnect.addListener(() => {
       const reason = chrome.runtime.lastError?.message || ''
@@ -45,10 +54,8 @@ export function request(payload: object, signal?: AbortSignal) {
 }
 export async function status(signal?: AbortSignal) {
   const res = await request({ type: 'status' }, signal)
-  if (res.languageVersion !== 2)
+  if (res.languageVersion !== 2 || res.settingsVersion !== 1)
     throw Error('分析助手需要升级。请运行新版安装包里的「安装分析助手.command」，再重新检测。')
-  if (res.provider !== 'ChatGPT · Codex') throw Error('暂时无法确认登录。')
-  return res.provider
 }
 export type Input = { id: string; name: string; focus?: string }
 export async function analyze(
@@ -56,6 +63,7 @@ export async function analyze(
   selected: Input[],
   combine: boolean,
   signal: AbortSignal,
+  route: Route,
 ): Promise<Analysis> {
   // Verify the companion before sending any image to an older, incompatible version.
   await status(signal)
@@ -84,7 +92,7 @@ export async function analyze(
   const project = params.project.trim()
   const details = measures.length ? measures : undefined
   const response = await request(
-    { type: 'analyze', images, ...params, project, palette, note, combine, measures: details },
+    { type: 'analyze', route, images, ...params, project, palette, note, combine, measures: details },
     signal,
   )
   if (
@@ -93,7 +101,11 @@ export async function analyze(
     !!project !== !!response.report.application?.trim()
   )
     throw Error('分析结果不完整，请重试。')
+  const engine = engineOf(response.engine)
+  if (engine.provider !== route.provider || engine.model !== route.model || engine.effort !== route.effort)
+    throw Error('模型返回的设置不一致，请重新检测。')
   return {
+    engine,
     ...params,
     project,
     measures: details,
@@ -152,6 +164,7 @@ export function designText(item: Item, report: Analysis) {
       item.url ? '作品来源　' + item.url : '',
       item.author ? '原作者　' + item.author : '',
       (report.mode === 'deep' ? '深度分析' : '快速分析') + ' · ' + report.lens,
+      report.engine ? '分析模型　' + describeEngine(report.engine) : '',
       report.project ? '项目目标　' + report.project : '',
       r.summary,
       ...(lang

@@ -71,6 +71,7 @@ try {
   if (await button('关闭提示').count()) await button('关闭提示').click()
   await snap('clip-saved')
   await button('设置').click()
+  await button('数据与隐私').click()
   const out = page.waitForEvent('download')
   await button('导出备份').click()
   const file = await out

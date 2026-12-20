@@ -7,6 +7,11 @@ import { fileURLToPath } from 'node:url'
 import { EXTENSION_ID } from './identity.mjs'
 import { brief, roles, schema, compileReport, validMeasures } from './contract.mjs'
 
+import { connection, catalogOf, engineOf, verifySelection } from './models.mjs'
+import { apiCatalog, apiAnalyze, customModel } from './api.mjs'
+import { loadKey, saveKey, removeKey, validApiKey } from './credentials.mjs'
+import { subscriptionCatalog, reportedModel } from './subscription.mjs'
+
 const candidates = [
   '/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex',
   '/Applications/Codex.app/Contents/Resources/codex',
@@ -15,8 +20,22 @@ const candidates = [
 ]
 const maxBytes = 24 * 1024 * 1024
 export function validate(x) {
-  if (!x || !['analyze', 'status'].includes(x.type)) throw Error('请求无效。')
+  if (!x || !['analyze', 'status', 'connect', 'forget'].includes(x.type)) throw Error('请求无效。')
   if (x.type === 'status') return { type: 'status' }
+  if (x.type === 'connect' || x.type === 'forget') {
+    const route = connection(x.route)
+    if (
+      x.key !== undefined &&
+      (!validApiKey(x.key) || route.provider === 'codex' || route.anonymous || x.type !== 'connect')
+    )
+      throw Error('请检查 API 密钥，不要包含空格或换行。')
+    return { type: x.type, route, key: x.key }
+  }
+  if (x.route !== undefined) {
+    connection(x.route)
+    engineOf(x.route)
+  }
+  if (x.key !== undefined) throw Error('请通过大模型设置保存密钥。')
   const { images, mode, lens, project, note, palette, combine, measures } = x
   if (
     !['quick', 'deep'].includes(mode) ||
@@ -45,6 +64,7 @@ export function validate(x) {
   }
   return {
     type: 'analyze',
+    route: x.route,
     images,
     params: {
       mode,
@@ -89,12 +109,14 @@ function run(bin, args, cwd, input = '', timeout = 9000, signal) {
     const abort = () => stop(child)
     signal?.addEventListener('abort', abort, { once: true })
     let output = '',
+      header = '',
       timedOut = false
     const timer = setTimeout(() => {
       timedOut = true
       stop(child)
     }, timeout)
     const collect = (data) => {
+      if (header.length < 4500) header = (header + data.toString('utf8')).slice(0, 4500)
       output = (output + data.toString('utf8')).slice(-32000)
     }
     child.stdout.on('data', collect)
@@ -107,7 +129,7 @@ function run(bin, args, cwd, input = '', timeout = 9000, signal) {
       signal?.removeEventListener('abort', abort)
       if (timedOut) reject(Error('分析超时，请尝试快速模式或减少图片数量。'))
       else if (signal?.aborted) reject(Error('已取消分析。'))
-      else resolve({ code, output })
+      else resolve({ code, output, header })
     })
   })
 }
@@ -139,13 +161,49 @@ async function findCodex(cwd, signal) {
       : '未找到 Codex，请安装新版 ChatGPT 或 Codex。',
   )
 }
+// No keys, URLs, user identities or account metadata belong in a report.
+function completeRequest(raw, params, route, actualModel) {
+  const report = compileReport(raw, params)
+  const engine = engineOf({ ...route, actualModel })
+  return { ok: true, report, engine }
+}
 export async function processRequest(data, signal) {
   const request = validate(data)
+  if (request.type === 'status') return { ok: true, languageVersion: 2, settingsVersion: 1 }
+  const route = connection(request.route)
+  const { provider, baseUrl = '' } = route
+  if (request.type === 'forget') {
+    if (provider !== 'codex' && !route.anonymous) await removeKey(provider, baseUrl)
+    return { ok: true }
+  }
   const cwd = await mkdtemp(join(tmpdir(), 'design-lens-'))
   try {
-    const bin = await findCodex(cwd, signal)
-    if (request.type === 'status') return { ok: true, provider: 'ChatGPT · Codex', languageVersion: 2 }
+    const bin = provider === 'codex' ? await findCodex(cwd, signal) : null
+    const key = bin || route.anonymous ? '' : request.key || (await loadKey(provider, baseUrl))
+    if (!bin && !route.anonymous && !key) throw Error('尚未保存此服务的 API 密钥，请先在大模型设置中填写。')
+    const details = bin
+      ? await subscriptionCatalog(bin, cwd, signal)
+      : {
+          models: route.manual ? [customModel(route.manual)] : await apiCatalog({ ...route, key, signal }),
+        }
+    const catalog = catalogOf(route, details)
+    if (request.type === 'connect') {
+      if (request.key) await saveKey(provider, baseUrl, request.key)
+      return { ok: true, catalog }
+    }
+    const selection = verifySelection(catalog, request.route)
     const { params, images } = request
+    if (!bin) {
+      const { raw, actualModel } = await apiAnalyze({
+        ...selection,
+        key,
+        images,
+        prompt: brief(params),
+        schema,
+        signal,
+      })
+      return completeRequest(raw, params, selection, actualModel)
+    }
     const output = join(cwd, 'result.json'),
       spec = join(cwd, 'schema.json')
     await writeFile(spec, JSON.stringify(schema), { mode: 0o600 })
@@ -156,6 +214,8 @@ export async function processRequest(data, signal) {
       '--ephemeral',
       '--no-subagents',
       '--ignore-user-config',
+      '--model',
+      selection.model,
       '--skip-git-repo-check',
       '--color',
       'never',
@@ -163,8 +223,7 @@ export async function processRequest(data, signal) {
       'web_search="disabled"',
       '-c',
       'approval_policy="never"',
-      '-c',
-      'model_reasoning_effort="' + (params.mode === 'deep' ? 'medium' : 'low') + '"',
+      ...(selection.effort === 'default' ? [] : ['-c', 'model_reasoning_effort="' + selection.effort + '"']),
       '--output-schema',
       spec,
       '--output-last-message',
@@ -200,7 +259,7 @@ export async function processRequest(data, signal) {
     try {
       report = JSON.parse(await readFile(output, 'utf8'))
     } catch {}
-    return { ok: true, report: compileReport(report, params) }
+    return completeRequest(report, params, selection, reportedModel(result.header))
   } finally {
     await rm(cwd, { recursive: true, force: true })
   }

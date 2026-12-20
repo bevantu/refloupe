@@ -1,3 +1,5 @@
+import { describeEngine, providers, type Preferences, type Route } from '../../bridge/models.mjs'
+import { activeRoute } from '../shared/preferences.ts'
 import { useEffect, useState } from 'react'
 import {
   ArrowDownToLine,
@@ -35,9 +37,10 @@ import { download } from '../shared/backup.ts'
 import { Rules, Prompts } from './Language.tsx'
 import { Measurements } from './Measurements.tsx'
 
-export type Job = { id: string; started: number; mode: Mode; cancel: () => void }
+export type Job = { id: string; started: number; mode: Mode; route: Route; cancel: () => void }
 export type AnalysisActions = {
   notify: Notice
+  prefs: Preferences
   linked: boolean
   settings: () => void
   job?: Job
@@ -90,6 +93,7 @@ function Launch({
   run,
   blocked,
   linked,
+  prefs,
   settings,
   params,
   notify,
@@ -98,6 +102,7 @@ function Launch({
 }: {
   run: () => void
   blocked: boolean
+  prefs: Preferences
   linked: boolean
   settings: () => void
   params: Params
@@ -105,26 +110,37 @@ function Launch({
   other: boolean
   focus?: string[]
 }) {
+  const route = activeRoute(prefs, params.mode)
   return (
     <>
-      {linked ? (
-        <button className="btn solid full" disabled={blocked || other} onClick={run}>
-          <Sparkles />
-          {other ? '另一件作品正在分析' : '开始' + (params.mode === 'quick' ? '快速' : '深度') + '分析'}
-          <ArrowRight />
-        </button>
+      {route ? (
+        <>
+          <button className="engine-line" onClick={settings} title="修改大模型设置">
+            <Settings2 />
+            <span>{describeEngine(route)}</span>
+            <strong>更改</strong>
+          </button>
+          <button className="btn solid full" disabled={blocked || other} onClick={run}>
+            <Sparkles />
+            {other ? '另一件作品正在分析' : '开始' + (params.mode === 'quick' ? '快速' : '深度') + '分析'}
+            <ArrowRight />
+          </button>
+        </>
       ) : (
         <button className="btn solid full" onClick={settings}>
           <Settings2 />
-          连接 ChatGPT 进行分析 <ArrowRight />
+          {linked ? '选择分析模型' : '连接大模型进行分析'} <ArrowRight />
         </button>
       )}
       <p className="caption privacy">
-        {linked
-          ? '点击分析会把所选画面、录屏时间点（如有）、色值、量测结果（深度分析）及需求发给本机 Codex，使用当前 ChatGPT 账号的额度。'
+        {route
+          ? '点击分析会把所选画面、录屏时间点（如有）、色值、深度量测及需求发给' +
+            (route.baseUrl || providers[route.provider]) +
+            '。' +
+            (route.provider === 'codex' ? '使用当前 ChatGPT 账号的额度。' : '使用此 API 的额度，可能按量计费。')
           : '连接需要本机分析助手。也可以复制分析要求，附上原图发给自己的 AI。'}
       </p>
-      {!linked && (
+      {!route && (
         <CopyButton notify={notify} value={manualBrief(params, focus)}>
           复制分析要求
         </CopyButton>
@@ -145,6 +161,7 @@ export function Working({ job }: { job: Job }) {
         正在{job.mode === 'quick' ? '快速' : '深度'}分析 ·{' '}
         {Math.max(0, Math.floor((time - job.started) / 1000))} 秒
       </h3>
+      <p>{describeEngine(job.route)}</p>
       <p>你可以在灵感库里继续浏览。分析结束后，报告会保存在这件作品中。请保留这个标签页。</p>
       <button className="btn small" onClick={job.cancel}>
         <Square />
@@ -157,6 +174,7 @@ export function AnalysisForm({
   item,
   settings,
   linked,
+  prefs,
   notify,
   start,
   job,
@@ -224,7 +242,12 @@ export function AnalysisForm({
         <p className="caption">每件作品保留最近 15 份报告。继续前可先导出最早的一份。</p>
       )}
       <AnalysisOptions params={params} set={set} />
-      <Launch {...{ params, linked, settings, notify }} run={launch} blocked={!selected.length} other={!!job} />
+      <Launch
+        {...{ params, linked, prefs, settings, notify }}
+        run={launch}
+        blocked={!selected.length}
+        other={!!job}
+      />
       {error && (
         <p className="error msg" role="alert">
           {error}
@@ -238,6 +261,7 @@ export function Mix({
   close,
   settings,
   linked,
+  prefs,
   notify,
   start,
   job,
@@ -298,7 +322,7 @@ export function Mix({
           )}
           <AnalysisOptions params={params} set={set} />
           <Launch
-            {...{ params, linked, settings, notify }}
+            {...{ params, linked, prefs, settings, notify }}
             run={launch}
             focus={notes}
             blocked={busy}
@@ -363,6 +387,14 @@ export function ReportView({
           <Sparkles />
           再次分析
         </button>
+      </div>
+      <div className="engine-receipt">
+        <Settings2 />
+        {analysis.engine
+          ? describeEngine(analysis.engine)
+          : item.example && analysis.created === item.created
+            ? '内置示例 · 查看不消耗额度'
+            : '历史报告 · 当时未记录模型'}
       </div>
       <div className="tabs">
         <button

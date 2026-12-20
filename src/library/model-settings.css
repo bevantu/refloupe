@@ -1,0 +1,302 @@
+.dialog.wide:has(.settings-tabs) {
+  width: min(630px, 94vw);
+}
+.settings-tabs {
+  margin: -7px 0 18px;
+}
+.model-settings fieldset {
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.model-settings p,
+.service-note,
+.preference-note,
+.service-status,
+.bridge-guide {
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.model-settings p,
+.service-note,
+.preference-note {
+  margin: 10px 0 0;
+}
+.model-settings label {
+  display: block;
+  font-size: 13px;
+  font-weight: 560;
+  min-width: 0;
+}
+.model-settings :is(select, input:not([type='checkbox'])) {
+  display: block;
+  height: 41px;
+  font-weight: 430;
+  padding: 8px 11px;
+  font-size: 14px;
+  margin: 6px 0 0;
+  text-overflow: ellipsis;
+}
+.model-settings label small {
+  font-size: 12px;
+  color: var(--soft);
+  font-weight: 420;
+}
+.connection-head {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+}
+.connection-head label {
+  flex: 1;
+}
+.connection-head + .connection-head,
+.custom-fields,
+.custom-fields label + label,
+.custom-fields + .connection-head {
+  margin-top: 12px;
+}
+.connection-head button.btn {
+  height: 41px;
+}
+.service-status,
+.service-note,
+.service-status > div,
+.preference-note,
+.mode-name,
+.bridge-guide summary,
+.engine-line,
+.engine-receipt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.service-status,
+.service-note {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.service-status {
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: var(--well);
+  border-radius: 10px;
+}
+.service-status .dot-label {
+  margin: 0;
+  font-size: 13px;
+}
+.service-status > div {
+  gap: 14px;
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.service-status button {
+  color: var(--soft);
+}
+.service-status button:hover {
+  color: var(--orange);
+}
+.service-note a,
+.service-note span {
+  font-size: 12px;
+}
+.key-input {
+  display: block;
+  position: relative;
+}
+.key-input button {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 40px;
+  display: grid;
+  place-items: center;
+  color: var(--soft);
+}
+.model-settings .key-input input:not([type='checkbox']) {
+  padding-right: 45px;
+}
+.model-settings .msg {
+  margin: 12px 0 0;
+  line-height: 1.6;
+}
+.model-choices {
+  margin-top: 21px;
+  border-top: 1px solid var(--line);
+  padding-top: 19px;
+}
+.model-choices .panel-title {
+  flex-wrap: wrap;
+}
+.model-choices .panel-title h3 {
+  font-size: 16px;
+}
+.pick-mode {
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 15px 16px;
+}
+.pick-mode + .pick-mode {
+  margin-top: 12px;
+}
+.pick-inputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(113px, 1fr);
+  gap: 12px;
+  margin-top: 10px;
+}
+.pick-inputs label {
+  font-weight: 430;
+  color: var(--soft);
+  font-size: 12px;
+}
+.pick-inputs select {
+  color: var(--fg);
+}
+.pick-inputs select:disabled {
+  background: var(--well);
+  opacity: 0.8;
+  cursor: default;
+}
+.mode-name strong {
+  font-weight: 560;
+  font-size: 14px;
+}
+.mode-name svg {
+  color: var(--orange);
+  width: 16px;
+}
+.mode-name span {
+  margin-left: auto;
+  color: var(--soft);
+  font-size: 12px;
+}
+.model-settings .acknowledge {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 11px;
+  font-weight: 440;
+}
+.acknowledge input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--brand);
+  flex: none;
+}
+.preference-note {
+  font-size: 12px;
+  margin-top: 15px;
+}
+.preference-note svg {
+  width: 15px;
+}
+.model-settings .invalid,
+.confirm-key {
+  color: var(--orange);
+}
+.confirm-key {
+  margin-top: 12px;
+  font-size: 13px;
+}
+.confirm-key div {
+  margin-top: 9px;
+}
+.bridge-guide {
+  border-top: 1px solid var(--line);
+  margin-top: 21px;
+  padding-top: 15px;
+}
+.bridge-guide summary {
+  cursor: pointer;
+  font-weight: 510;
+  color: var(--fg);
+}
+.bridge-guide p {
+  margin-bottom: 10px;
+}
+.engine-line,
+.engine-receipt {
+  margin: 16px 0 13px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  text-align: left;
+  color: var(--soft);
+}
+.engine-line {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--well);
+  color: var(--fg);
+}
+.engine-line strong {
+  margin-left: auto;
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--orange);
+  font-weight: 510;
+}
+.engine-line:hover {
+  background: var(--pink);
+}
+.engine-line svg,
+.engine-receipt svg {
+  width: 16px;
+  height: 16px;
+}
+.engine-receipt {
+  font-size: 12px;
+  margin-top: -6px;
+}
+.privacy {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 540px) {
+  .dialog:has(.settings-tabs) .modal-body {
+    padding: 20px;
+  }
+  .model-settings .connection-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .model-settings .pick-inputs {
+    grid-template-columns: 1fr 108px;
+    gap: 8px;
+  }
+  .model-settings .pick-mode {
+    padding: 12px;
+  }
+  .model-settings .preference-note {
+    align-items: flex-start;
+  }
+  .model-settings .mode-name span {
+    text-align: right;
+  }
+  .model-settings .mode-name strong {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 410px) {
+  .model-settings .pick-inputs {
+    grid-template-columns: 1fr;
+  }
+}
+
+.custom-fields .local-link {
+  margin-top: 12px;
+}
+.dialog:has(.settings-tabs) .modal-head {
+  position: sticky;
+  top: -1px;
+  z-index: 2;
+  background: white;
+  box-shadow:
+    0 -10px white,
+    0 6px white;
+}

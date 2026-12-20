@@ -1,3 +1,4 @@
+import { blank, loadPreferences, activeRoute } from '../shared/preferences.ts'
 import { createRoot } from 'react-dom/client'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AlertCircle, ArrowRight, Check, X } from 'lucide-react'
@@ -22,7 +23,7 @@ function App() {
   const [message, say] = useState(''),
     [search, setSearch] = useState(''),
     [settings, setSettings] = useState(false),
-    [linked, setLinked] = useState(false)
+    [prefs, setPrefs] = useState(blank)
   const [files, setFiles] = useState<File[]>(),
     [mix, setMix] = useState<Library['items']>(),
     [job, setJob] = useState<Job>()
@@ -65,10 +66,12 @@ function App() {
     const focus = () => void refresh()
     window.addEventListener('focus', focus)
     const listen = (delta: Record<string, chrome.storage.StorageChange>) => {
-      if (delta.linked) setLinked(!!delta.linked.newValue)
+      if (delta.modelPreferences) setPrefs((delta.modelPreferences.newValue as typeof prefs) ?? blank())
     }
     chrome.storage.local.onChanged.addListener(listen)
-    void chrome.storage.local.get('linked').then((v) => setLinked(v.linked === true))
+    void loadPreferences()
+      .then(setPrefs)
+      .catch((e) => notify(readable(e)))
     return () => {
       stop()
       window.removeEventListener('hashchange', hash)
@@ -99,12 +102,13 @@ function App() {
   }, [route, item, crop])
   const start = async (id: string, params: Params, inputs: Input[], combine: boolean) => {
     if (jobActive.current) throw Error('请等待正在进行的分析结束。')
-    if (!linked) throw Error('请先连接 ChatGPT。')
+    const route = activeRoute(prefs, params.mode)
+    if (!route) throw Error('请先在大模型设置里选择可用模型。')
     jobActive.current = true
     const c = new AbortController()
-    setJob({ id, started: Date.now(), mode: params.mode, cancel: () => c.abort() })
+    setJob({ id, started: Date.now(), mode: params.mode, route, cancel: () => c.abort() })
     try {
-      const result = await analyze(params, inputs, combine, c.signal)
+      const result = await analyze(params, inputs, combine, c.signal, route)
       if (c.signal.aborted) return false
       await saveAnalysis(id, result)
       await refresh()
@@ -122,7 +126,8 @@ function App() {
       jobActive.current = false
     }
   }
-  const actions = { notify, linked, settings: showSettings, job, start }
+  const linked = !!Object.keys(prefs.catalogs).length
+  const actions = { notify, linked, prefs, settings: showSettings, job, start }
   const back = () => go(previous.current)
   if (err)
     return (
@@ -177,15 +182,7 @@ function App() {
       )}
       {mix && <Mix {...actions} items={mix} close={() => setMix(undefined)} />}
       {settings && (
-        <Settings
-          notify={notify}
-          linked={linked}
-          onLink={(next) => {
-            setLinked(next)
-            void chrome.storage.local.set({ linked: next })
-          }}
-          close={() => setSettings(false)}
-        />
+        <Settings notify={notify} prefs={prefs} update={setPrefs} close={() => setSettings(false)} />
       )}
       {busyItem && !mix && item?.id !== busyItem.id && (
         <button className="job-indicator" onClick={() => go('item/' + busyItem.id)}>

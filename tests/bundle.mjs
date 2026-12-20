@@ -21,6 +21,7 @@ try {
     'browser',
     'popup',
     'retry',
+    'models',
     'clip',
     ...(process.argv.includes('--native') ? ['preview'] : []),
   ]) {

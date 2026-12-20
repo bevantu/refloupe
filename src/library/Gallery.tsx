@@ -427,7 +427,7 @@ export function Gallery({
           <button className="nav" onClick={settings}>
             <Settings2 />
             <span>设置</span>
-            <span className={'dot-label ' + (linked ? 'online' : '')}>{linked ? 'AI 已连接' : '连接 AI'}</span>
+            <span className={'dot-label ' + (linked ? 'online' : '')}>{linked ? 'AI 已设置' : '连接 AI'}</span>
           </button>
         </div>
       </aside>

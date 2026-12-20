@@ -115,7 +115,7 @@ try {
   await click('复制分析要求')
   const prompt = await page.evaluate(() => navigator.clipboard.readText())
   assert.ok(prompt.includes('吉他学习') && prompt.includes('深入') && prompt.includes('UX'))
-  await click('连接 ChatGPT 进行分析')
+  await click('连接大模型进行分析')
   await click('连接 ChatGPT')
   await page.locator('.msg.error').waitFor()
   await click('关闭窗口')
@@ -293,6 +293,7 @@ try {
   await snap('small-gallery')
   await checkWidth(1420, 900)
   await page.locator('.side-foot button').click()
+  await click('数据与隐私')
   const download = page.waitForEvent('download')
   await click('导出备份')
   const backup = await download
@@ -303,6 +304,7 @@ try {
   await click('删除作品')
   await button('删除作品', page.locator('dialog')).click()
   await page.locator('.side-foot button').click()
+  await click('数据与隐私')
   const restore = async (buffer) =>
     inputFiles('dialog input[type=file]', { name: 'backup.json', mimeType: 'application/json', buffer })
   await restore(Buffer.from('{}'))

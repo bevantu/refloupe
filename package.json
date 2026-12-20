@@ -1,6 +1,6 @@
 {
   "name": "design-lens",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Design Lens · 私人设计灵感库与界面分析助手",
@@ -11,7 +11,7 @@
     "build": "node scripts/build.mjs",
     "check": "tsc --noEmit",
     "test": "node --test tests/*.test.mjs",
-    "test:browser": "node tests/browser.mjs && node tests/popup.mjs && node tests/retry.mjs",
+    "test:browser": "node tests/browser.mjs && node tests/popup.mjs && node tests/retry.mjs && node tests/models.mjs",
     "verify": "npm run check && npm test && npm run build && npm run test:browser",
     "bridge:install": "node bridge/install.mjs",
     "bridge:remove": "node bridge/install.mjs --remove",

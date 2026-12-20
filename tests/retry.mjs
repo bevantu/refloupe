@@ -6,7 +6,7 @@ try {
   await page.locator('.sample').nth(0).click()
   await click('加入收藏并打开')
   await click('再次分析')
-  await click('连接 ChatGPT 进行分析')
+  await click('连接大模型进行分析')
   await click('连接 ChatGPT')
   await page.locator('.msg.success').waitFor()
   await click('关闭窗口')

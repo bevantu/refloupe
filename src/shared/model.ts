@@ -41,6 +41,7 @@ export type Report = {
   caution: string
 }
 export type Analysis = Params & {
+  engine?: import('../../bridge/models.mjs').Engine
   result: Report
   created: number
   inputs: string[]

@@ -5,7 +5,15 @@ import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { EXTENSION_ID, HOST } from './identity.mjs'
 const source = dirname(fileURLToPath(import.meta.url))
-const files = ['host.mjs', 'contract.mjs', 'identity.mjs']
+const files = [
+  'host.mjs',
+  'contract.mjs',
+  'models.mjs',
+  'api.mjs',
+  'credentials.mjs',
+  'subscription.mjs',
+  'identity.mjs',
+]
 export const quote = (str) => "'" + str.replaceAll("'", "'\\''") + "'"
 export async function install({
   root = join(homedir(), 'Library', 'Application Support'),
@@ -41,7 +49,7 @@ exec ${quote(process.execPath)} ${quote(join(dir, 'host.mjs'))} "$@"
   await chmod(launcher, 0o700)
   const descriptor = {
     name: HOST,
-    description: 'Design Lens · 本机 ChatGPT 分析',
+    description: 'Design Lens · 本机模型连接',
     path: launcher,
     type: 'stdio',
     allowed_origins: ['chrome-extension://' + EXTENSION_ID + '/'],
@@ -56,6 +64,6 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   console.log(
     remove
       ? '已移除本机配套程序，灵感库保持不变。'
-      : 'Design Lens 本机配套程序已就绪。请在灵感库的「设置」里连接 ChatGPT。',
+      : 'Design Lens 本机配套程序已就绪。请在灵感库的「设置」里连接大模型。',
   )
 }

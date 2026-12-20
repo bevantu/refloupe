@@ -1,3 +1,4 @@
+import { engineOf } from '../../bridge/models.mjs'
 import { isReport, validMeasures } from '../../bridge/contract.mjs'
 import { snapshot, merge } from './db.ts'
 import {
@@ -48,6 +49,7 @@ function parseReports(data: Analysis[]) {
           (Array.isArray(r.frameIds) && r.frameIds.length === r.inputs.length && r.frameIds.every(uuid))),
     )
     return {
+      engine: r.engine ? engineOf(r.engine) : undefined,
       mode: r.mode,
       lens: r.lens,
       created: date(r.created),
