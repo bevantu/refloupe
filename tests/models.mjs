@@ -4,7 +4,6 @@ import { createServer } from 'node:http'
 import { setup } from './support.mjs'
 
 const report = JSON.parse(await readFile('public/samples/orbit.json', 'utf8'))
-report.sourceTerms = ['黑胶唱片']
 report.application = ''
 const posts = []
 let active = true

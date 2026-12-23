@@ -1,12 +1,12 @@
 import { blank, loadPreferences, activeRoute } from '../shared/preferences.ts'
 import { createRoot } from 'react-dom/client'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertCircle, ArrowRight, Check, X } from 'lucide-react'
 import { library, saveAnalysis, subscribe } from '../shared/db.ts'
 import { readable, type Library, type Params } from '../shared/model.ts'
 import { analyze, type Input } from '../shared/analysis.ts'
 import { Gallery } from './Gallery.tsx'
-import { Detail } from './Detail.tsx'
+import { Detail, type DetailFocus } from './Detail.tsx'
 import { Settings } from './Settings.tsx'
 import { Crop } from './Crop.tsx'
 import { Mix, type Job } from './Analyze.tsx'
@@ -36,9 +36,23 @@ function App() {
     timer.current = window.setTimeout(() => say(''), 4100)
   }, [])
   const showSettings = () => setSettings(true)
-  const item = route.startsWith('item/') ? data?.items.find((it) => it.id === route.slice(5)) : undefined
-  const crop = route.startsWith('crop/')
-  const view = route || 'all'
+  const [path, query] = route.split('?')
+  const item = path.startsWith('item/') ? data?.items.find((it) => it.id === path.slice(5)) : undefined
+  const crop = path.startsWith('crop/')
+  const view = path || 'all'
+  const focus = useMemo<DetailFocus | undefined>(() => {
+    if (!query) return undefined
+    const sp = new URLSearchParams(query)
+    const report = sp.has('report') ? Number(sp.get('report')) : undefined
+    const spot = sp.has('spot') ? Number(sp.get('spot')) : undefined
+    if ((report !== undefined && Number.isFinite(report)) || (spot !== undefined && Number.isFinite(spot))) {
+      return {
+        ...(report !== undefined && Number.isFinite(report) ? { report } : {}),
+        ...(spot !== undefined && Number.isFinite(spot) ? { spot } : {}),
+      }
+    }
+    return undefined
+  }, [query])
   const refresh = useCallback(async () => {
     try {
       setData(await library())
@@ -50,21 +64,21 @@ function App() {
     void refresh()
     const stop = subscribe(refresh)
     const hash = () => {
-      const path = location.hash.slice(1)
-      setRoute(path)
+      const full = location.hash.slice(1)
+      setRoute(full)
       setMix(undefined)
       setFiles(undefined)
       setSettings(false)
       window.scrollTo(0, 0)
-      if (path === 'capture-error') {
+      if (full === 'capture-error') {
         notify('此页无法截图，请在普通网页使用。')
         go('')
       }
     }
     window.addEventListener('hashchange', hash)
     if (view === 'capture-error') hash()
-    const focus = () => void refresh()
-    window.addEventListener('focus', focus)
+    const onFocus = () => void refresh()
+    window.addEventListener('focus', onFocus)
     const listen = (delta: Record<string, chrome.storage.StorageChange>) => {
       if (delta.modelPreferences) setPrefs((delta.modelPreferences.newValue as typeof prefs) ?? blank())
     }
@@ -75,12 +89,21 @@ function App() {
     return () => {
       stop()
       window.removeEventListener('hashchange', hash)
-      window.removeEventListener('focus', focus)
+      window.removeEventListener('focus', onFocus)
       chrome.storage.local.onChanged.removeListener(listen)
     }
   }, [])
   useEffect(() => {
-    if (!route.includes('/')) previous.current = route
+    if (!job) return
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [!!job])
+  useEffect(() => {
+    if (!path.includes('/')) previous.current = path
     const drop = (e: DragEvent) => {
       e.preventDefault()
       if (!crop && !item && e.dataTransfer?.files.length && !document.querySelector('dialog[open]'))
@@ -99,16 +122,25 @@ function App() {
       window.removeEventListener('drop', drop)
       window.removeEventListener('dragover', over)
     }
-  }, [route, item, crop])
+  }, [path, item, crop])
   const start = async (id: string, params: Params, inputs: Input[], combine: boolean) => {
     if (jobActive.current) throw Error('请等待正在进行的分析结束。')
-    const route = activeRoute(prefs, params.mode)
-    if (!route) throw Error('请先在大模型设置里选择可用模型。')
+    const routeChoice = activeRoute(prefs, params.mode)
+    if (!routeChoice) throw Error('请先在大模型设置里选择可用模型。')
     jobActive.current = true
     const c = new AbortController()
-    setJob({ id, started: Date.now(), mode: params.mode, route, cancel: () => c.abort() })
+    setJob({
+      id,
+      started: Date.now(),
+      mode: params.mode,
+      route: routeChoice,
+      stage: '正在准备…',
+      cancel: () => c.abort(),
+    })
     try {
-      const result = await analyze(params, inputs, combine, c.signal, route)
+      const result = await analyze(params, inputs, combine, c.signal, routeChoice, (stage) =>
+        setJob((prev) => (prev && prev.id === id ? { ...prev, stage } : prev)),
+      )
       if (c.signal.aborted) return false
       await saveAnalysis(id, result)
       await refresh()
@@ -127,7 +159,7 @@ function App() {
     }
   }
   const linked = !!Object.keys(prefs.catalogs).length
-  const actions = { notify, linked, prefs, settings: showSettings, job, start }
+  const actions = { notify, linked, prefs, settings: showSettings, job, start, refresh }
   const back = () => go(previous.current)
   if (err)
     return (
@@ -150,10 +182,10 @@ function App() {
   return (
     <>
       {crop ? (
-        <Crop key={route} id={route.slice(5)} notify={notify} />
+        <Crop key={path} id={path.slice(5)} notify={notify} />
       ) : item ? (
-        <Detail key={item.id} item={item} folders={data.folders} back={back} {...actions} />
-      ) : route.startsWith('item/') ? (
+        <Detail key={item.id} item={item} folders={data.folders} back={back} focus={focus} {...actions} />
+      ) : path.startsWith('item/') ? (
         <div className="empty">
           <h3>这件作品已移除</h3>
           <button className="btn" onClick={back}>

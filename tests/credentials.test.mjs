@@ -179,7 +179,7 @@ test(
     await removeKey('openai')
     // Real loopback HTTP, same native request path, only a disposable test credential.
     const sample = JSON.parse(await readFile('public/samples/orbit.json', 'utf8'))
-    const raw = { ...sample, sourceTerms: ['黑胶唱片'], application: '' }
+    const raw = { ...sample, application: '' }
     let authorized = 0
     const server = createServer(async (req, res) => {
       if (req.headers.authorization !== 'Bearer ' + key) {

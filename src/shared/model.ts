@@ -10,8 +10,23 @@ export type Site = (typeof sourceNames)[number]
 export const lenses = ['综合', '美术指导', 'UI 设计', 'UX 体验', '动效设计', '商业产品'] as const
 export type Lens = (typeof lenses)[number]
 export type Mode = 'quick' | 'deep'
-export type Params = { mode: Mode; lens: Lens; project: string }
-export type Spot = { image: number; x: number; y: number }
+// precise: also send the local measurements to the model. Off by default.
+export type Params = { mode: Mode; lens: Lens; project: string; precise?: boolean }
+// x and y are the centre. w and h, when present, describe a box. All values are percentages.
+export type Spot = { image: number; x: number; y: number; w?: number; h?: number }
+export type Layer = '风格' | '手法' | '原则'
+export type Word = { term: string; layer: Layer; meaning: string; example: string }
+export type DetailKey = 'color' | 'type' | 'layout' | 'shape' | 'interaction'
+export type Technique = {
+  term: string
+  meaning: string
+  evidence: string
+  spot?: Spot
+  extraSpots?: Spot[]
+  why?: string
+  without?: string
+  when?: string
+}
 export type FrameMeasurements = import('./measure.ts').Measurement & { width: number; height: number }
 export type Axis =
   | 'art'
@@ -26,6 +41,15 @@ export type Axis =
   | 'consistency'
 export type Facet = { observed: string; estimate: string; rule: string }
 export type Report = {
+  // Version 3, a teaching report
+  looksLike?: string
+  moods?: string[]
+  vocabulary?: Word[]
+  details?: Record<DetailKey, string>
+  avoid?: string[]
+  prompts?: { image: string; ui: string; spec?: string }
+  practice?: string
+  // Version 2, ten measured dimensions
   language?: Record<Axis, Facet>
   boundaries?: string[]
   application?: string
@@ -34,19 +58,33 @@ export type Report = {
   layout: string
   aesthetics: string
   ux: string
-  techniques: { term: string; meaning: string; evidence: string; spot?: Spot }[]
+  techniques: Technique[]
   steps: string[]
   keywords: string[]
   prompt: string
   caution: string
 }
+export type Adaptation = {
+  project: string
+  application: string
+  created: number
+  engine?: import('../../bridge/models.mjs').Engine
+}
+export type Comparison = {
+  verdict: string
+  matched: string[]
+  drifts: { issue: string; why: string; fix: string }[]
+  fixPrompt: string
+}
 export type Analysis = Params & {
+  combine?: boolean
   engine?: import('../../bridge/models.mjs').Engine
   result: Report
   created: number
   inputs: string[]
   frameIds?: string[]
   measures?: FrameMeasurements[]
+  adaptations?: Adaptation[]
 }
 export type Shot = {
   id: string
@@ -80,15 +118,29 @@ export type Collection = { id: string; name: string; created: number }
 export type Stage = { id: string; image: Blob; details: Details; created: number }
 export type Library = { items: Item[]; folders: Collection[] }
 export type Intent = 'area' | 'whole' | 'library'
+export type RecentTarget = { id: string; title: string; count: number }
 export type Message =
-  | { action: 'save'; title: string; author: string; url: string; src: string; image?: string }
+  | {
+      action: 'save'
+      title: string
+      author: string
+      url: string
+      src: string
+      image?: string
+      appendRecent?: boolean
+    }
   | { action: 'capture'; tabId: number; windowId: number; intent: 'area' | 'whole' }
   | { action: 'open'; id?: string }
   | { action: 'claim'; id: string }
+  | { action: 'recent' }
 export type Reply = {
   ok: boolean
   id?: string
   duplicate?: boolean
+  appended?: boolean
+  title?: string
+  count?: number
+  recent?: RecentTarget[]
   error?: string
   stage?: { details: Details; screenshot: string }
 }

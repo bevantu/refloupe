@@ -9,7 +9,7 @@ const key = 'fixture-credential'
 const images = ['/9j/AAAA', '/9j/AAAB']
 const prompt = '按图提取通用设计语言'
 const sample = JSON.parse(await readFile(new URL('../public/samples/orbit.json', import.meta.url)))
-const report = Object.fromEntries(schema.required.map((k) => [k, k === 'sourceTerms' ? ['唱片'] : sample[k]]))
+const report = Object.fromEntries(schema.required.map((k) => [k, sample[k]]))
 const content = JSON.stringify(report)
 function standIn(provider, ...results) {
   const calls = []

@@ -11,6 +11,7 @@ import {
   ChevronDown,
   ChevronRight,
   Clock3,
+  Copy,
   Ellipsis,
   Folder,
   Heart,
@@ -22,6 +23,7 @@ import {
   PanelLeft,
   PenLine,
   Plus,
+  RotateCcw,
   Search,
   Settings2,
   SlidersHorizontal,
@@ -39,10 +41,11 @@ import {
   type Notice,
   sourceNames,
 } from '../shared/model.ts'
+import { layerHints, layers } from '../../bridge/contract.mjs'
 import { prepare } from '../shared/image.ts'
-import { frequency } from '../shared/analysis.ts'
+import { glossary, masteredKey, type Example } from '../shared/words.ts'
 import { home } from '../shared/sites.ts'
-import { Brand, Confirm, Dialog, External, go, Loader, fmt } from './common.tsx'
+import { Brand, Confirm, Dialog, External, go, Loader, fmt, useShot } from './common.tsx'
 import { FolderForm } from './Import.tsx'
 const views = [
   { id: 'all', name: '全部收藏', icon: LayoutGrid },
@@ -55,7 +58,7 @@ const samples = [
     id: 'orbit',
     title: 'Orbit · 黑胶唱片',
     topic: '海报排版',
-    desc: '含快速分析示例',
+    desc: '含设计讲解示例',
     tip: '右侧的黑胶被画面边缘裁切，中央盘标仍然完整。试着想象把整张唱片缩进画面里，比较哪一种构图更有张力。',
   },
   {
@@ -167,7 +170,9 @@ function Starters({ notify }: { notify: Notice }) {
           <h3 className="demo-title">{preview.topic}</h3>
           <p className="body-copy">{preview.tip}</p>
           {preview.id === 'orbit' && (
-            <p className="caption">可对照通用设计语言和吉他练习项目的提示词，打开示例不会消耗额度。</p>
+            <p className="caption">
+              可查看完整设计讲解、分层词汇及三种用途的 AI 提示词，打开示例不会消耗额度。
+            </p>
           )}
           <div className="actions">
             <button className="btn" onClick={() => setPreview(undefined)} disabled={!!busy}>
@@ -182,66 +187,425 @@ function Starters({ notify }: { notify: Notice }) {
     </div>
   )
 }
-function Notebook({ items }: { items: Item[] }) {
-  const summary = frequency(items)
-    .filter((x) => x.count >= 2)
-    .slice(0, 8)
-  const [q, setQ] = useState('')
-  const terms = items.flatMap((item) => item.reports[0]?.result.techniques.map((t) => ({ ...t, item })) || [])
-  const visible = terms.filter((t) =>
-    (t.term + t.meaning + t.evidence + t.item.title).toLowerCase().includes(q.trim().toLowerCase()),
+function exampleHash(ex: Example) {
+  return ex.techniqueIndex !== undefined
+    ? 'item/' + ex.item.id + '?report=' + ex.reportCreated + '&spot=' + ex.techniqueIndex
+    : 'item/' + ex.item.id
+}
+function FlashcardVisual({ ex }: { ex: Example }) {
+  const { s, href } = useShot(ex.frameId || ex.item.cover.id)
+  const src = href || ex.item.cover.thumb
+  const spot = ex.spot && ex.spot.image > 0 ? ex.spot : undefined
+  const hasBox = !!(spot?.w && spot?.h)
+  return (
+    <div className="flashcard-visual">
+      <div className="flashcard-frame" style={s ? { aspectRatio: String(s.width / s.height) } : undefined}>
+        <img src={src} alt={ex.item.title} />
+        {spot &&
+          (hasBox ? (
+            <span
+              className="art-pin art-box"
+              aria-hidden="true"
+              style={{
+                left: Math.max(0, Math.min(96, spot.x - spot.w! / 2)) + '%',
+                top: Math.max(0, Math.min(96, spot.y - spot.h! / 2)) + '%',
+                width: Math.max(4, spot.w!) + '%',
+                height: Math.max(4, spot.h!) + '%',
+              }}
+            />
+          ) : (
+            <span className="art-pin" aria-hidden="true" style={{ left: spot.x + '%', top: spot.y + '%' }} />
+          ))}
+      </div>
+    </div>
   )
+}
+function Notebook({ items, notify }: { items: Item[]; notify: Notice }) {
+  const entries = glossary(items)
+  const [q, setQ] = useState('')
+  const [layer, setLayer] = useState<string>('all')
+  const [status, setStatus] = useState<'all' | 'learning' | 'mastered'>('all')
+  const [mastered, setMastered] = useState<string[]>([])
+  const [reviewing, setReviewing] = useState(false)
+  const [cardMode, setCardMode] = useState<'term' | 'visual'>('term')
+  const [cursor, setCursor] = useState(0)
+  const [revealed, setRevealed] = useState(false)
+
+  useEffect(() => {
+    chrome.storage.local
+      .get(masteredKey)
+      .then((res) => {
+        if (Array.isArray(res[masteredKey])) setMastered(res[masteredKey] as string[])
+      })
+      .catch(() => {})
+  }, [])
+
+  function toggleMastered(key: string) {
+    const next = mastered.includes(key) ? mastered.filter((k) => k !== key) : [...mastered, key]
+    setMastered(next)
+    chrome.storage.local.set({ [masteredKey]: next }).catch(() => {})
+  }
+
+  const hasOther = entries.some((e) => e.layer === '其他')
+  const layerTabs = ['all', ...layers, ...(hasOther ? ['其他'] : [])]
+  const masteredSet = new Set(mastered)
+  const masteredTotal = entries.filter((e) => masteredSet.has(e.key)).length
+  const frequent = entries.filter((e) => e.examples.length >= 2).slice(0, 8)
+
+  const visible = entries.filter((e) => {
+    if (layer !== 'all' && e.layer !== layer) return false
+    if (status === 'mastered' && !masteredSet.has(e.key)) return false
+    if (status === 'learning' && masteredSet.has(e.key)) return false
+    const needle = q.trim().toLowerCase()
+    if (!needle) return true
+    return (
+      e.term +
+      ' ' +
+      e.meaning +
+      ' ' +
+      e.layer +
+      ' ' +
+      e.examples.map((x) => x.text + ' ' + x.item.title).join(' ')
+    )
+      .toLowerCase()
+      .includes(needle)
+  })
+
+  const deck = visible
+  const card = deck.length ? deck[cursor % deck.length] : undefined
+  const visualEx = card ? card.examples.find((x) => x.spot && x.spot.image > 0) || card.examples[0] : undefined
+
   return (
     <div className="notebook">
       <div className="title-row">
         <h1>
-          设计词汇 <span>{terms.length}</span>
+          设计词汇 <span>{entries.length}</span>
         </h1>
+        <div className="spacer" />
+        {!!entries.length && (
+          <button
+            className={'btn small ' + (reviewing ? '' : 'solid')}
+            onClick={() => {
+              setReviewing(!reviewing)
+              setCursor(0)
+              setRevealed(false)
+            }}
+          >
+            <RotateCcw />
+            {reviewing ? '退出复习' : '抽卡复习'}
+          </button>
+        )}
       </div>
-      <p>从每件作品的最新报告里，回看设计技巧和它的实际用法。</p>
-      {!terms.length ? (
+      <p>从收藏作品里积累的设计词库。按风格、手法、原则分层整理，跟 AI 沟通设计时可以直接取用。</p>
+      {!entries.length ? (
         <div className="empty">
           <BookOpen />
-          <h3>分析作品后，技巧会自动收录在这里</h3>
+          <h3>分析作品后，设计词汇会自动沉淀在这里</h3>
           <button className="btn" onClick={() => go('')}>
             前往收藏 <ArrowRight />
           </button>
         </div>
       ) : (
         <>
-          {summary.length > 0 && (
+          <div className="word-toolbar">
+            <div className="word-filters" role="group" aria-label="按层级筛选">
+              {layerTabs.map((t) => {
+                const num = t === 'all' ? entries.length : entries.filter((e) => e.layer === t).length
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    aria-pressed={layer === t}
+                    className={'filter-pill' + (layer === t ? ' on' : '')}
+                    onClick={() => {
+                      setLayer(t)
+                      setCursor(0)
+                      setRevealed(false)
+                    }}
+                  >
+                    {t === 'all' ? '全部' : t}
+                    <small>{num}</small>
+                  </button>
+                )
+              })}
+            </div>
+            <div className="word-filters" role="group" aria-label="按掌握状态筛选">
+              {(
+                [
+                  ['all', '全部状态'],
+                  ['learning', '学习中 ' + (entries.length - masteredTotal)],
+                  ['mastered', '已掌握 ' + masteredTotal],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={status === id}
+                  className={'filter-pill subtle' + (status === id ? ' on' : '')}
+                  onClick={() => {
+                    setStatus(id)
+                    setCursor(0)
+                    setRevealed(false)
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          {layer !== 'all' && layer in layerHints && (
+            <p className="caption layer-tip">
+              {layer}词：{layerHints[layer as keyof typeof layerHints]}
+            </p>
+          )}
+
+          {reviewing && (
+            <section className="flashcard" aria-label="词汇复习卡片">
+              {!card ? (
+                <div className="flashcard-empty">
+                  <h3>当前筛选下的词汇已全部复习完</h3>
+                  <button
+                    type="button"
+                    className="btn small"
+                    onClick={() => {
+                      setStatus('all')
+                      setCursor(0)
+                      setRevealed(false)
+                    }}
+                  >
+                    查看全部词汇
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="flashcard-top">
+                    <span className={'layer-badge layer-' + card.layer}>{card.layer}</span>
+                    <div className="flashcard-modes" role="group" aria-label="抽卡模式">
+                      <button
+                        type="button"
+                        aria-pressed={cardMode === 'term'}
+                        onClick={() => {
+                          setCardMode('term')
+                          setRevealed(false)
+                        }}
+                      >
+                        看词想图
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={cardMode === 'visual'}
+                        onClick={() => {
+                          setCardMode('visual')
+                          setRevealed(false)
+                        }}
+                      >
+                        看图认手法
+                      </button>
+                    </div>
+                    <small>
+                      {(cursor % deck.length) + 1} / {deck.length}
+                    </small>
+                  </div>
+                  {cardMode === 'term' ? (
+                    <>
+                      <h2>{card.term}</h2>
+                      {!revealed ? (
+                        <div className="flashcard-ask">
+                          <p>先想一想：这个词描述的是什么感觉或做法？在你的收藏里哪件作品用到了它？</p>
+                          <button className="btn solid small" onClick={() => setRevealed(true)}>
+                            看解释与例图
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flashcard-answer">
+                          <p className="flashcard-meaning">{card.meaning}</p>
+                          <div className="term-examples">
+                            {card.examples.map((ex, j) => (
+                              <button
+                                key={j}
+                                type="button"
+                                className="term-example"
+                                onClick={() => go(exampleHash(ex))}
+                              >
+                                <img src={ex.item.cover.thumb} alt="" />
+                                <div>
+                                  <strong>{ex.item.title} ↗</strong>
+                                  {ex.text && <p>{ex.text}</p>}
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                          <div className="flashcard-actions">
+                            <button
+                              type="button"
+                              className={'btn small ' + (masteredSet.has(card.key) ? '' : 'solid')}
+                              onClick={() => {
+                                toggleMastered(card.key)
+                                if (status === 'all') setCursor(cursor + 1)
+                                setRevealed(false)
+                              }}
+                            >
+                              <Check />
+                              {masteredSet.has(card.key) ? '放回学习中' : '我已掌握'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn small"
+                              onClick={() => {
+                                setCursor(cursor + 1)
+                                setRevealed(false)
+                              }}
+                            >
+                              下一个 <ChevronRight />
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      {visualEx && <FlashcardVisual ex={visualEx} />}
+                      {!revealed ? (
+                        <div className="flashcard-ask">
+                          <p>看高亮位置或例图：这里体现了哪一种设计风格、手法或原则？</p>
+                          <button className="btn solid small" onClick={() => setRevealed(true)}>
+                            看答案与词条
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flashcard-answer">
+                          <h2>{card.term}</h2>
+                          <p className="flashcard-meaning">{card.meaning}</p>
+                          {visualEx?.text && <p className="caption">在这张图里：{visualEx.text}</p>}
+                          <div className="flashcard-actions">
+                            <button
+                              type="button"
+                              className={'btn small ' + (masteredSet.has(card.key) ? '' : 'solid')}
+                              onClick={() => {
+                                toggleMastered(card.key)
+                                if (status === 'all') setCursor(cursor + 1)
+                                setRevealed(false)
+                              }}
+                            >
+                              <Check />
+                              {masteredSet.has(card.key) ? '放回学习中' : '我已掌握'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn small"
+                              onClick={() => {
+                                setCursor(cursor + 1)
+                                setRevealed(false)
+                              }}
+                            >
+                              下一个 <ChevronRight />
+                            </button>
+                            {visualEx && (
+                              <button
+                                type="button"
+                                className="plain small"
+                                onClick={() => go(exampleHash(visualEx))}
+                              >
+                                去作品中查看 <ArrowUpRight />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </>
+              )}
+            </section>
+          )}
+
+          {frequent.length > 0 && !reviewing && (
             <div className="frequent">
-              <h3>收藏中反复出现的技巧</h3>
+              <h3>收藏中反复出现的词</h3>
               <div className="chips">
-                {summary.map((s) => (
-                  <button className="chip" key={s.label} onClick={() => setQ(s.label.split(' ')[0])}>
-                    {s.label} · {s.count} 件
+                {frequent.map((s) => (
+                  <button className="chip" key={s.key} onClick={() => setQ(s.key)}>
+                    {s.term} · {s.examples.length} 件
                   </button>
                 ))}
               </div>
             </div>
           )}
+
           <div className="search book-search">
             <Search />
-            <input value={q} placeholder="查找术语或作品" onChange={(e) => setQ(e.target.value)} />
+            <input value={q} placeholder="查找设计词、释义或作品" onChange={(e) => setQ(e.target.value)} />
             {q && (
               <button className="icon" onClick={() => setQ('')} aria-label="清空词汇搜索">
                 <X />
               </button>
             )}
           </div>
-          {!visible.length && <p>没有找到对应的技巧。</p>}
-          {visible.map((t, i) => (
-            <button className="term" key={i} onClick={() => go('item/' + t.item.id)}>
-              <img src={t.item.cover.thumb} alt="" />
-              <div>
-                <h3>{t.term}</h3>
-                <p>{t.meaning}</p>
-                <p>{t.evidence}</p>
-                <small>{t.item.title} ↗</small>
-              </div>
-            </button>
-          ))}
+          {!visible.length && <p>没有找到匹配的词汇。</p>}
+          {visible.map((entry) => {
+            const done = masteredSet.has(entry.key)
+            return (
+              <article
+                className={'term' + (done ? ' mastered' : '')}
+                key={entry.key}
+                onClick={() => go(exampleHash(entry.examples[0]))}
+              >
+                <div className="term-main">
+                  <div className="term-head">
+                    <div className="term-title-group">
+                      <span className={'layer-badge layer-' + entry.layer}>{entry.layer}</span>
+                      <h3>{entry.term}</h3>
+                    </div>
+                    <div className="term-tools" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        className="plain small"
+                        title="复制词汇用于提示词"
+                        onClick={() =>
+                          navigator.clipboard
+                            .writeText(entry.term)
+                            .then(() => notify('已复制 ' + entry.term))
+                            .catch(() => notify(entry.term))
+                        }
+                      >
+                        <Copy />
+                        复制
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={done}
+                        className={'mastery-btn' + (done ? ' on' : '')}
+                        onClick={() => toggleMastered(entry.key)}
+                      >
+                        <Check />
+                        {done ? '已掌握' : '标记掌握'}
+                      </button>
+                    </div>
+                  </div>
+                  {entry.meaning && <p className="term-meaning">{entry.meaning}</p>}
+                  <div className="term-examples">
+                    {entry.examples.map((ex, j) => (
+                      <button
+                        type="button"
+                        key={j}
+                        className="term-example"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          go(exampleHash(ex))
+                        }}
+                      >
+                        <img src={ex.item.cover.thumb} alt="" />
+                        <div>
+                          <small>{ex.item.title} ↗</small>
+                          {ex.text && <p>{ex.text}</p>}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </article>
+            )
+          })}
         </>
       )}
     </div>
@@ -311,6 +675,7 @@ export function Gallery({
               r.result.direction,
               r.result.summary,
               r.project,
+              ...(r.result.moods || []),
               ...r.result.keywords,
               ...r.result.techniques.map((t) => t.term),
             ]),
@@ -482,7 +847,7 @@ export function Gallery({
         </header>
         <div className="main-inner">
           {view === 'terms' ? (
-            <Notebook items={items} />
+            <Notebook items={items} notify={notify} />
           ) : (
             <>
               <div className="title-row">

@@ -1,8 +1,9 @@
-import { add } from '../shared/db.ts'
+import { add, attach, recentTarget } from '../shared/db.ts'
 import { prepare, imageData, mimeTypes } from '../shared/image.ts'
 import {
   byteLimit,
   clean,
+  maxShots,
   newItem,
   readable,
   site,
@@ -26,9 +27,7 @@ async function open(hash = '') {
     await chrome.windows.update(existing.windowId, { focused: true })
   } else await chrome.tabs.create({ url: libraryUrl + hash })
 }
-async function fetchImage(website: Site, src: string) {
-  const url = assetUrl(website, src)
-  if (!url) throw Error('这张作品需要通过工具栏框选收藏。')
+async function readImageResponse(url: string) {
   const res = await fetch(url, {
     credentials: 'omit',
     referrerPolicy: 'no-referrer',
@@ -52,6 +51,11 @@ async function fetchImage(website: Site, src: string) {
   }
   return new Blob(chunks, { type: mime })
 }
+async function fetchImage(website: Site, src: string) {
+  const url = assetUrl(website, src)
+  if (!url) throw Error('这张作品需要通过工具栏框选收藏。')
+  return readImageResponse(url)
+}
 async function save(m: Extract<Message, { action: 'save' }>, sender: chrome.runtime.MessageSender) {
   const base = validUrl(sender.url),
     website = site(base)
@@ -63,6 +67,12 @@ async function save(m: Extract<Message, { action: 'save' }>, sender: chrome.runt
   else blob = await fetchImage(website, m.src)
   const s = await prepare(blob)
   if (Math.min(s.width, s.height) < 40) throw Error('图片还没加载完，请稍后再试。')
+  if (m.appendRecent) {
+    const [target] = await recentTarget(1)
+    if (!target) throw Error('没有可追加的作品（需有少于 ' + maxShots + ' 张画面的收藏）。')
+    await attach(target.id, [s])
+    return { id: target.id, appended: true, title: target.title, count: target.count + 1 }
+  }
   return add(
     newItem({ url, title: clean(m.title) || website + ' 作品', source: website, author: clean(m.author, 80) }, [
       s,
@@ -102,6 +112,9 @@ async function handle(m: Message, sender: chrome.runtime.MessageSender): Promise
     pending.delete(m.id)
     return { ok: !!stage, stage }
   }
+  if (m.action === 'recent' && sender.url?.split('#')[0] === libraryUrl) {
+    return { ok: true, recent: await recentTarget() }
+  }
   if (m.action === 'save') return { ok: true, ...(await save(m, sender)) }
   if (m.action === 'open' && (!m.id || /^[a-f0-9-]{36}$/.test(m.id))) {
     await open(m.id ? '#item/' + m.id : '')
@@ -123,6 +136,72 @@ chrome.commands.onCommand.addListener(async (name, tab) => {
     await open('#capture-error')
   }
 })
+function registerMenus() {
+  if (!chrome.contextMenus) return
+  chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create({
+      id: 'design-lens-image',
+      title: 'Design Lens：收藏这张图片',
+      contexts: ['image'],
+    })
+    chrome.contextMenus.create({
+      id: 'design-lens-area',
+      title: 'Design Lens：框选当前画面',
+      contexts: ['page', 'image'],
+    })
+    chrome.contextMenus.create({
+      id: 'design-lens-whole',
+      title: 'Design Lens：收藏当前画面',
+      contexts: ['page'],
+    })
+  })
+}
+chrome.contextMenus?.onClicked.addListener(async (info, tab) => {
+  if (!tab?.id) return
+  if (info.menuItemId === 'design-lens-image' && info.srcUrl) {
+    try {
+      const pageUrl = validUrl(tab.url)
+      const website = site(pageUrl)
+      let blob: Blob
+      if (info.srcUrl.startsWith('data:image/')) blob = imageData(info.srcUrl)
+      else if (website) blob = await fetchImage(website, info.srcUrl)
+      else {
+        const imgUrl = validUrl(info.srcUrl)
+        if (!imgUrl) throw Error('不支持的图片地址。')
+        blob = await readImageResponse(imgUrl)
+      }
+      const s = await prepare(blob)
+      if (Math.min(s.width, s.height) < 40) throw Error('图片过小。')
+      const source = website || sourceFor(pageUrl)
+      const saved = await add(
+        newItem({ url: pageUrl, title: clean(tab.title) || source + ' 图片', source, author: '' }, [s]),
+        [s],
+      )
+      await open('#item/' + saved.id)
+      return
+    } catch {
+      try {
+        await capture(tab.id, tab.windowId, 'area')
+      } catch {
+        await open('#capture-error')
+      }
+      return
+    }
+  }
+  if (info.menuItemId === 'design-lens-area' || info.menuItemId === 'design-lens-whole') {
+    try {
+      const intent = info.menuItemId === 'design-lens-whole' ? 'whole' : 'area'
+      const res = await capture(tab.id, tab.windowId, intent)
+      if (intent === 'whole' && res.id) await open('#item/' + res.id)
+    } catch {
+      await open('#capture-error')
+    }
+  }
+})
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
+  registerMenus()
   if (reason === 'install') await open()
+})
+chrome.runtime.onStartup?.addListener(() => {
+  registerMenus()
 })

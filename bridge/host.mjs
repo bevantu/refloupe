@@ -5,7 +5,19 @@ import { join, isAbsolute } from 'node:path'
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { EXTENSION_ID } from './identity.mjs'
-import { brief, roles, schema, compileReport, validMeasures } from './contract.mjs'
+import {
+  adaptBrief,
+  adaptSchema,
+  brief,
+  compareBrief,
+  compareSchema,
+  compileAdaptation,
+  compileComparison,
+  compileReport,
+  roles,
+  schema,
+  validMeasures,
+} from './contract.mjs'
 
 import { connection, catalogOf, engineOf, verifySelection } from './models.mjs'
 import { apiCatalog, apiAnalyze, customModel } from './api.mjs'
@@ -19,8 +31,55 @@ const candidates = [
   '/usr/local/bin/codex',
 ]
 const maxBytes = 24 * 1024 * 1024
+const validImage = (img) =>
+  typeof img === 'string' &&
+  img.length <= 7 * 1024 * 1024 &&
+  img.startsWith('/9j/') &&
+  /^[a-zA-Z0-9+/]+={0,2}$/.test(img)
+const shortText = (v, max = 4000) => typeof v === 'string' && v.length <= max
+function validContext(ctx, requireUiPrompt = false) {
+  if (!ctx || typeof ctx !== 'object' || Array.isArray(ctx)) return false
+  let encoded = ''
+  try {
+    encoded = JSON.stringify(ctx)
+  } catch {
+    return false
+  }
+  if (encoded.length > 24000) return false
+  if (!shortText(ctx.summary, 2000) || !shortText(ctx.looksLike, 500)) return false
+  if (requireUiPrompt && !shortText(ctx.uiPrompt, 6000)) return false
+  if (ctx.uiPrompt !== undefined && !shortText(ctx.uiPrompt, 6000)) return false
+  if (ctx.project !== undefined && !shortText(ctx.project, 1600)) return false
+  if (
+    ctx.moods !== undefined &&
+    (!Array.isArray(ctx.moods) || ctx.moods.length > 12 || !ctx.moods.every((m) => shortText(m, 60)))
+  )
+    return false
+  if (
+    !Array.isArray(ctx.techniques) ||
+    ctx.techniques.length < 1 ||
+    ctx.techniques.length > 10 ||
+    ctx.techniques.some((t) => !t || !shortText(t.term, 200) || !shortText(t.meaning, 2000))
+  )
+    return false
+  if (
+    ctx.avoid !== undefined &&
+    (!Array.isArray(ctx.avoid) || ctx.avoid.length > 12 || !ctx.avoid.every((s) => shortText(s, 1000)))
+  )
+    return false
+  if (
+    ctx.details !== undefined &&
+    (!ctx.details ||
+      typeof ctx.details !== 'object' ||
+      Array.isArray(ctx.details) ||
+      Object.values(ctx.details).some((v) => !shortText(v, 4000)))
+  )
+    return false
+  return true
+}
 export function validate(x) {
-  if (!x || !['analyze', 'status', 'connect', 'forget'].includes(x.type)) throw Error('请求无效。')
+  if (!x || !['analyze', 'adapt', 'compare', 'status', 'connect', 'forget'].includes(x.type))
+    throw Error('请求无效。')
   if (x.type === 'status') return { type: 'status' }
   if (x.type === 'connect' || x.type === 'forget') {
     const route = connection(x.route)
@@ -36,6 +95,30 @@ export function validate(x) {
     engineOf(x.route)
   }
   if (x.key !== undefined) throw Error('请通过大模型设置保存密钥。')
+  if (x.type === 'adapt') {
+    if (
+      x.images !== undefined ||
+      typeof x.project !== 'string' ||
+      !x.project.trim() ||
+      x.project.length > 1600 ||
+      !validContext(x.context, true)
+    )
+      throw Error('项目适配请求无效。')
+    return { type: 'adapt', route: x.route, project: x.project.trim(), context: x.context }
+  }
+  if (x.type === 'compare') {
+    const project = x.project === undefined ? '' : x.project
+    if (
+      typeof project !== 'string' ||
+      project.length > 1600 ||
+      !Array.isArray(x.images) ||
+      x.images.length !== 2 ||
+      x.images.some((img) => !validImage(img)) ||
+      !validContext(x.context, false)
+    )
+      throw Error('对照请求或图片无效。')
+    return { type: 'compare', route: x.route, images: x.images, project: project.trim(), context: x.context }
+  }
   const { images, mode, lens, project, note, palette, combine, measures } = x
   if (
     !['quick', 'deep'].includes(mode) ||
@@ -52,13 +135,7 @@ export function validate(x) {
     images.length < 1 ||
     images.length > 6 ||
     (measures !== undefined && (!validMeasures(measures, images.length) || mode !== 'deep')) ||
-    images.some(
-      (img) =>
-        typeof img !== 'string' ||
-        img.length > 7 * 1024 * 1024 ||
-        !img.startsWith('/9j/') ||
-        !/^[a-zA-Z0-9+/]+={0,2}$/.test(img),
-    )
+    images.some((img) => !validImage(img))
   ) {
     throw Error('图片或分析选项无效，请减少图片数量后重试。')
   }
@@ -161,15 +238,92 @@ async function findCodex(cwd, signal) {
       : '未找到 Codex，请安装新版 ChatGPT 或 Codex。',
   )
 }
+async function invokeModel({
+  bin,
+  cwd,
+  selection,
+  key,
+  images,
+  prompt,
+  schema: outputSchema,
+  timeout,
+  signal,
+}) {
+  if (!bin) {
+    return apiAnalyze({
+      ...selection,
+      key,
+      images,
+      prompt,
+      schema: outputSchema,
+      signal,
+    })
+  }
+  const output = join(cwd, 'result.json'),
+    spec = join(cwd, 'schema.json')
+  await writeFile(spec, JSON.stringify(outputSchema), { mode: 0o600 })
+  const args = [
+    'exec',
+    '--sandbox',
+    'read-only',
+    '--ephemeral',
+    '--no-subagents',
+    '--ignore-user-config',
+    '--model',
+    selection.model,
+    '--skip-git-repo-check',
+    '--color',
+    'never',
+    '-c',
+    'web_search="disabled"',
+    '-c',
+    'approval_policy="never"',
+    ...(selection.effort === 'default' ? [] : ['-c', 'model_reasoning_effort="' + selection.effort + '"']),
+    '--output-schema',
+    spec,
+    '--output-last-message',
+    output,
+  ]
+  for (const feature of [
+    'shell_tool',
+    'unified_exec',
+    'apps',
+    'plugins',
+    'computer_use',
+    'hooks',
+    'multi_agent',
+  ])
+    args.push('--disable', feature)
+  for (const [i, image] of images.entries()) {
+    const path = join(cwd, 'view-' + (i + 1) + '.jpg')
+    await writeFile(path, Buffer.from(image, 'base64'), { mode: 0o600 })
+    args.push('--image', path)
+  }
+  args.push('-')
+  const result = await run(bin, args, cwd, prompt, timeout, signal)
+  if (result.code !== 0) {
+    if (/usage limit|rate limit|quota|429 |credits exhausted/i.test(result.output))
+      throw Error('当前账号的用量受限，请在 ChatGPT 查看额度后再试。')
+    if (/unauthorized|authenticat|401 /i.test(result.output)) throw Error('登录已失效，请在 Codex 中重新登录。')
+    if (/network|connect|timed out|disconnect|dns error|sending request/i.test(result.output))
+      throw Error('无法连接 Codex，请检查电脑网络后重试。')
+    throw Error('Codex 未能完成这次分析，请检查版本、模型权限和网络后重试。')
+  }
+  let raw
+  try {
+    raw = JSON.parse(await readFile(output, 'utf8'))
+  } catch {}
+  return { raw, actualModel: reportedModel(result.header) }
+}
 // No keys, URLs, user identities or account metadata belong in a report.
 function completeRequest(raw, params, route, actualModel) {
-  const report = compileReport(raw, params)
+  const report = compileReport(raw, { ...params, precise: !!params.measures?.length })
   const engine = engineOf({ ...route, actualModel })
   return { ok: true, report, engine }
 }
 export async function processRequest(data, signal) {
   const request = validate(data)
-  if (request.type === 'status') return { ok: true, languageVersion: 2, settingsVersion: 1 }
+  if (request.type === 'status') return { ok: true, languageVersion: 3, settingsVersion: 1 }
   const route = connection(request.route)
   const { provider, baseUrl = '' } = route
   if (request.type === 'forget') {
@@ -192,74 +346,55 @@ export async function processRequest(data, signal) {
       return { ok: true, catalog }
     }
     const selection = verifySelection(catalog, request.route)
-    const { params, images } = request
-    if (!bin) {
-      const { raw, actualModel } = await apiAnalyze({
-        ...selection,
+    if (request.type === 'adapt') {
+      const { raw, actualModel } = await invokeModel({
+        bin,
+        cwd,
+        selection,
         key,
-        images,
-        prompt: brief(params),
-        schema,
+        images: [],
+        prompt: adaptBrief({ project: request.project, context: request.context }),
+        schema: adaptSchema,
+        timeout: 120000,
         signal,
       })
-      return completeRequest(raw, params, selection, actualModel)
+      return {
+        ok: true,
+        adaptation: compileAdaptation(raw),
+        engine: engineOf({ ...selection, actualModel }),
+      }
     }
-    const output = join(cwd, 'result.json'),
-      spec = join(cwd, 'schema.json')
-    await writeFile(spec, JSON.stringify(schema), { mode: 0o600 })
-    const args = [
-      'exec',
-      '--sandbox',
-      'read-only',
-      '--ephemeral',
-      '--no-subagents',
-      '--ignore-user-config',
-      '--model',
-      selection.model,
-      '--skip-git-repo-check',
-      '--color',
-      'never',
-      '-c',
-      'web_search="disabled"',
-      '-c',
-      'approval_policy="never"',
-      ...(selection.effort === 'default' ? [] : ['-c', 'model_reasoning_effort="' + selection.effort + '"']),
-      '--output-schema',
-      spec,
-      '--output-last-message',
-      output,
-    ]
-    for (const feature of [
-      'shell_tool',
-      'unified_exec',
-      'apps',
-      'plugins',
-      'computer_use',
-      'hooks',
-      'multi_agent',
-    ])
-      args.push('--disable', feature)
-    for (const [i, image] of images.entries()) {
-      const path = join(cwd, 'view-' + (i + 1) + '.jpg')
-      await writeFile(path, Buffer.from(image, 'base64'), { mode: 0o600 })
-      args.push('--image', path)
+    if (request.type === 'compare') {
+      const { raw, actualModel } = await invokeModel({
+        bin,
+        cwd,
+        selection,
+        key,
+        images: request.images,
+        prompt: compareBrief({ context: request.context, project: request.project }),
+        schema: compareSchema,
+        timeout: 240000,
+        signal,
+      })
+      return {
+        ok: true,
+        comparison: compileComparison(raw),
+        engine: engineOf({ ...selection, actualModel }),
+      }
     }
-    args.push('-')
-    const result = await run(bin, args, cwd, brief(params), params.mode === 'deep' ? 480000 : 270000, signal)
-    if (result.code !== 0) {
-      if (/usage limit|rate limit|quota|429 |credits exhausted/i.test(result.output))
-        throw Error('当前账号的用量受限，请在 ChatGPT 查看额度后再试。')
-      if (/unauthorized|authenticat|401 /i.test(result.output))
-        throw Error('登录已失效，请在 Codex 中重新登录。')
-      if (/network|connect|timed out|disconnect|dns error|sending request/i.test(result.output))
-        throw Error('无法连接 Codex，请检查电脑网络后重试。')
-      throw Error('Codex 未能完成这次分析，请检查版本、模型权限和网络后重试。')
-    }
-    let report
-    try {
-      report = JSON.parse(await readFile(output, 'utf8'))
-    } catch {}
-    return completeRequest(report, params, selection, reportedModel(result.header))
+    const { params, images } = request
+    const { raw, actualModel } = await invokeModel({
+      bin,
+      cwd,
+      selection,
+      key,
+      images,
+      prompt: brief(params),
+      schema,
+      timeout: params.mode === 'deep' ? 480000 : 270000,
+      signal,
+    })
+    return completeRequest(raw, params, selection, actualModel)
   } finally {
     await rm(cwd, { recursive: true, force: true })
   }

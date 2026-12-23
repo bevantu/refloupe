@@ -1,4 +1,5 @@
 import { describeEngine, providers, type Preferences, type Route } from '../../bridge/models.mjs'
+import { isLesson } from '../../bridge/contract.mjs'
 import { activeRoute } from '../shared/preferences.ts'
 import { useEffect, useState } from 'react'
 import {
@@ -8,6 +9,7 @@ import {
   Check,
   ChevronDown,
   Clipboard,
+  Columns2,
   Compass,
   Crosshair,
   Layers3,
@@ -16,10 +18,11 @@ import {
   MousePointer2,
   Palette as PaletteIcon,
   PanelTop,
+  Ruler,
   Settings2,
+  SlidersHorizontal,
   Sparkles,
   Square,
-  Ruler,
 } from 'lucide-react'
 import {
   lenses,
@@ -34,10 +37,11 @@ import { designText, manualBrief, type Input } from '../shared/analysis.ts'
 import { CopyButton, Dialog, Loader, Thumb, stamp } from './common.tsx'
 import { download } from '../shared/backup.ts'
 
-import { Rules, Prompts } from './Language.tsx'
+import { LessonView, Rules, Prompts, type PromptKind } from './Language.tsx'
 import { Measurements } from './Measurements.tsx'
+import { CompareView } from './Compare.tsx'
 
-export type Job = { id: string; started: number; mode: Mode; route: Route; cancel: () => void }
+export type Job = { id: string; started: number; mode: Mode; route: Route; stage?: string; cancel: () => void }
 export type AnalysisActions = {
   notify: Notice
   prefs: Preferences
@@ -45,13 +49,17 @@ export type AnalysisActions = {
   settings: () => void
   job?: Job
   start: (id: string, params: Params, inputs: Input[], combine: boolean) => Promise<boolean>
+  refresh: () => Promise<void>
 }
 function AnalysisOptions({ params, set }: { params: Params; set: (p: Params) => void }) {
+  const [pro, setPro] = useState(() => params.lens !== '综合' || !!params.precise)
+  const customized = params.lens !== '综合' || (params.mode === 'deep' && !!params.precise)
   return (
     <>
       <div className="modes">
         {(['quick', 'deep'] as Mode[]).map((mode) => (
           <button
+            type="button"
             className={params.mode === mode ? 'active' : ''}
             key={mode}
             onClick={() => set({ ...params, mode })}
@@ -60,22 +68,12 @@ function AnalysisOptions({ params, set }: { params: Params; set: (p: Params) => 
             {mode === 'quick' ? <Lightbulb /> : <Layers3 />}
             <span>
               <strong>{mode === 'quick' ? '快速分析' : '深度分析'}</strong>
-              <small>{mode === 'quick' ? '提炼关键手法' : '量测圆角、比例与配色'}</small>
+              <small>{mode === 'quick' ? '抓住核心手法与关键词' : '讲透成因、反例与细节'}</small>
             </span>
             {params.mode === mode && <Check />}
           </button>
         ))}
       </div>
-      <label className="field">
-        分析视角
-        <select value={params.lens} onChange={(e) => set({ ...params, lens: e.target.value as Lens })}>
-          {lenses.map((l) => (
-            <option key={l} value={l}>
-              {l === '综合' ? '综合 · 美术、UI、UX 与商业' : l}
-            </option>
-          ))}
-        </select>
-      </label>
       <label className="field">
         应用到我的项目 <small>可选，填写后另生成项目提示词</small>
         <textarea
@@ -86,6 +84,38 @@ function AnalysisOptions({ params, set }: { params: Params; set: (p: Params) => 
           placeholder="比如，为吉他指板训练工具设计首页，保留参考图的配色和留白。"
         />
       </label>
+      <div className={'pro-options' + (pro ? ' open' : '')}>
+        <button type="button" className="pro-toggle" aria-expanded={pro} onClick={() => setPro(!pro)}>
+          <SlidersHorizontal />
+          <span>专业选项</span>
+          {customized && <em>{params.lens !== '综合' ? params.lens : '含量测与精修规范'}</em>}
+          <ChevronDown />
+        </button>
+        {pro && (
+          <div className="pro-body">
+            <label className="field">
+              分析视角
+              <select value={params.lens} onChange={(e) => set({ ...params, lens: e.target.value as Lens })}>
+                {lenses.map((l) => (
+                  <option key={l} value={l}>
+                    {l === '综合' ? '综合 · 默认推荐（适合多数人）' : l}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {params.mode === 'deep' && (
+              <label className="check-option">
+                <input
+                  type="checkbox"
+                  checked={!!params.precise}
+                  onChange={(e) => set({ ...params, precise: e.target.checked })}
+                />
+                <span>向模型附带原图像素与圆角量测，并额外生成工程精修规范与 Design Tokens（默认关闭）</span>
+              </label>
+            )}
+          </div>
+        )}
+      </div>
     </>
   )
 }
@@ -134,7 +164,9 @@ function Launch({
       )}
       <p className="caption privacy">
         {route
-          ? '点击分析会把所选画面、录屏时间点（如有）、色值、深度量测及需求发给' +
+          ? '点击分析会把所选画面、录屏时间点（如有）、取样色值' +
+            (params.mode === 'deep' && params.precise ? '、原图量测' : '') +
+            '及需求发给' +
             (route.baseUrl || providers[route.provider]) +
             '。' +
             (route.provider === 'codex' ? '使用当前 ChatGPT 账号的额度。' : '使用此 API 的额度，可能按量计费。')
@@ -161,7 +193,7 @@ export function Working({ job }: { job: Job }) {
         正在{job.mode === 'quick' ? '快速' : '深度'}分析 ·{' '}
         {Math.max(0, Math.floor((time - job.started) / 1000))} 秒
       </h3>
-      <p>{describeEngine(job.route)}</p>
+      <p>{job.stage || describeEngine(job.route)}</p>
       <p>你可以在灵感库里继续浏览。分析结束后，报告会保存在这件作品中。请保留这个标签页。</p>
       <button className="btn small" onClick={job.cancel}>
         <Square />
@@ -186,6 +218,7 @@ export function AnalysisForm({
     mode: initial?.mode || 'quick',
     lens: initial?.lens || '综合',
     project,
+    precise: initial?.precise,
   })
   const [excluded, setExcluded] = useState<string[]>([]),
     [error, setError] = useState('')
@@ -212,7 +245,7 @@ export function AnalysisForm({
           </button>
         )}
       </div>
-      <p className="muted">提取造型、排版和交互规律，默认生成不限定产品的设计语言。</p>
+      <p className="muted">讲清它好在哪里、有哪些值得记住的设计词，以及怎么跟 AI 描述这种感觉。</p>
       {item.shots.length > 1 && (
         <div className="field">
           选择画面　
@@ -341,6 +374,10 @@ export function Mix({
 export function ReportView({
   item,
   analysis,
+  activeFrameId,
+  prefs,
+  settings,
+  refresh,
   notify,
   reanalyze,
   select,
@@ -349,15 +386,21 @@ export function ReportView({
 }: {
   item: Item
   analysis: Analysis
+  activeFrameId?: string
+  prefs: Preferences
+  settings: () => void
+  refresh: () => Promise<void>
   notify: Notice
   reanalyze: (draft?: string) => void
   select: (index: number) => void
   marked: number
   mark: (index: number) => void
 }) {
-  const [page, setPage] = useState<'read' | 'copy' | 'measure'>('read')
+  const [page, setPage] = useState<'read' | 'copy' | 'measure' | 'compare'>('read')
+  const [kind, setKind] = useState<PromptKind>('ui')
   const [draft, change] = useState(analysis.project)
   const r = analysis.result
+  const lesson = isLesson(r)
   const text = designText(item, analysis)
   return (
     <div className="report">
@@ -376,7 +419,7 @@ export function ReportView({
                 a.created === item.created
                   ? '示例 · '
                   : ''}
-                {!a.result.language ? '旧版 · ' : ''}
+                {!isLesson(a.result) ? '旧版 · ' : ''}
                 {a.mode === 'deep' ? '深度' : '快速'} · {a.lens} · {stamp(a.created)}
               </option>
             ))}
@@ -405,7 +448,7 @@ export function ReportView({
           <BookOpen />
           设计拆解
         </button>
-        {!!analysis.measures?.length && (
+        {!lesson && !!analysis.measures?.length && (
           <button
             aria-pressed={page === 'measure'}
             className={page === 'measure' ? 'on' : ''}
@@ -429,6 +472,17 @@ export function ReportView({
           <Clipboard />
           AI 提示词
         </button>
+        <button
+          aria-pressed={page === 'compare'}
+          className={page === 'compare' ? 'on' : ''}
+          onClick={() => {
+            mark(-1)
+            setPage('compare')
+          }}
+        >
+          <Columns2 />
+          对照验收
+        </button>
       </div>
       {page === 'read' && analysis.inputs.length > 1 && (
         <p className="caption">参考画面　{analysis.inputs.join('、')}</p>
@@ -437,85 +491,92 @@ export function ReportView({
       {page === 'read' ? (
         <>
           <p className="lead">{r.summary}</p>
-          {r.language ? (
-            <Rules report={r} />
+          {lesson ? (
+            <LessonView item={item} analysis={analysis} notify={notify} marked={marked} mark={mark} />
           ) : (
             <>
+              {r.language ? (
+                <Rules report={r} />
+              ) : (
+                <>
+                  <section>
+                    <h3>
+                      <Compass />
+                      设计方向
+                    </h3>
+                    <p>{r.direction}</p>
+                  </section>
+                  <section>
+                    <h3>
+                      <PanelTop />
+                      布局与层级
+                    </h3>
+                    <p>{r.layout}</p>
+                  </section>
+                  <section>
+                    <h3>
+                      <PaletteIcon />
+                      配色与审美
+                    </h3>
+                    <p>{r.aesthetics}</p>
+                  </section>
+                </>
+              )}
               <section>
                 <h3>
-                  <Compass />
-                  设计方向
+                  <Lightbulb />
+                  设计技巧
                 </h3>
-                <p>{r.direction}</p>
+                {r.techniques.map((t, i) => (
+                  <div key={i} className="technique">
+                    <div className="technique-head">
+                      <h4>{t.term}</h4>
+                      {t.spot &&
+                        t.spot.image > 0 &&
+                        (item.shots.includes(analysis.frameIds?.[t.spot.image - 1] ?? '') ||
+                          analysis.frameIds?.includes(analysis.frameIds?.[t.spot.image - 1] ?? '')) && (
+                          <button
+                            className="pin-toggle"
+                            aria-pressed={marked === i}
+                            aria-label={'查看位置 ' + t.term}
+                            onClick={() => mark(marked === i ? -1 : i)}
+                          >
+                            <Crosshair />
+                            {marked === i ? '收起标记' : '看位置'}
+                          </button>
+                        )}
+                    </div>
+                    <p>{t.meaning}</p>
+                    <p>{t.evidence}</p>
+                  </div>
+                ))}
               </section>
               <section>
                 <h3>
-                  <PanelTop />
-                  布局与层级
+                  <MousePointer2 />
+                  {r.language ? '推测与待验证项' : '交互与商业目标'}
                 </h3>
-                <p>{r.layout}</p>
+                {!r.language && (
+                  <>
+                    <p>{r.ux}</p>
+                    <h4>需要验证</h4>
+                  </>
+                )}
+                <p>{r.caution}</p>
               </section>
               <section>
                 <h3>
-                  <PaletteIcon />
-                  配色与审美
+                  <ListChecks />
+                  从零开始做
                 </h3>
-                <p>{r.aesthetics}</p>
+                <ol>
+                  {r.steps.map((step, i) => (
+                    <li key={i}>{step}</li>
+                  ))}
+                </ol>
               </section>
             </>
           )}
-          <section>
-            <h3>
-              <Lightbulb />
-              设计技巧
-            </h3>
-            {r.techniques.map((t, i) => (
-              <div key={i} className="technique">
-                <div className="technique-head">
-                  <h4>{t.term}</h4>
-                  {t.spot &&
-                    t.spot.image > 0 &&
-                    item.shots.includes(analysis.frameIds?.[t.spot.image - 1] ?? '') && (
-                      <button
-                        className="pin-toggle"
-                        aria-pressed={marked === i}
-                        aria-label={'查看位置 ' + t.term}
-                        onClick={() => mark(marked === i ? -1 : i)}
-                      >
-                        <Crosshair />
-                        {marked === i ? '收起标记' : '看位置'}
-                      </button>
-                    )}
-                </div>
-                <p>{t.meaning}</p>
-                <p>{t.evidence}</p>
-              </div>
-            ))}
-          </section>
-          <section>
-            <h3>
-              <MousePointer2 />
-              {r.language ? '推测与待验证项' : '交互与商业目标'}
-            </h3>
-            {!r.language && (
-              <>
-                <p>{r.ux}</p>
-                <h4>需要验证</h4>
-              </>
-            )}
-            <p>{r.caution}</p>
-          </section>
-          <section>
-            <h3>
-              <ListChecks />
-              从零开始做
-            </h3>
-            <ol>
-              {r.steps.map((step, i) => (
-                <li key={i}>{step}</li>
-              ))}
-            </ol>
-          </section>
           <button
             className="btn solid full"
             onClick={() => {
@@ -530,8 +591,19 @@ export function ReportView({
         </>
       ) : page === 'measure' ? (
         <Measurements analysis={analysis} />
+      ) : page === 'compare' ? (
+        <CompareView
+          item={item}
+          analysis={analysis}
+          activeFrameId={activeFrameId}
+          prefs={prefs}
+          settings={settings}
+          notify={notify}
+        />
       ) : (
-        <Prompts {...{ analysis, notify, reanalyze, draft, change }} />
+        <Prompts
+          {...{ item, analysis, prefs, settings, refresh, notify, reanalyze, draft, change, kind, setKind }}
+        />
       )}
       <div className="report-foot">
         <CopyButton value={text} notify={notify}>

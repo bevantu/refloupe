@@ -1,4 +1,14 @@
-import { clean, maxShots, type Library, type Item, type Collection, type Shot, type Analysis } from './model.ts'
+import {
+  clean,
+  maxShots,
+  type Adaptation,
+  type Library,
+  type Item,
+  type Collection,
+  type RecentTarget,
+  type Shot,
+  type Analysis,
+} from './model.ts'
 const channel = new BroadcastChannel('design-lens-db-v1')
 const local = new EventTarget()
 type Store = 'items' | 'folders' | 'shots'
@@ -81,6 +91,20 @@ export const shot = (id: string): Promise<Shot> =>
     },
     false,
   )
+export function recentTarget(limit = 5): Promise<RecentTarget[]> {
+  return transaction(
+    ['items'],
+    async (g) => {
+      const all: Item[] = await result(g('items').getAll())
+      return all
+        .filter((it) => it.shots.length < maxShots)
+        .sort((a, b) => b.created - a.created)
+        .slice(0, limit)
+        .map((it) => ({ id: it.id, title: it.title, count: it.shots.length }))
+    },
+    false,
+  )
+}
 export async function add(item: Item, shots: Shot[], dedup = true) {
   return transaction(['items', 'shots', 'folders'], async (g) => {
     if (dedup) {
@@ -111,6 +135,9 @@ function update(
     g('items').put(item)
   })
 }
+function isShotReferenced(all: Item[], shotId: string) {
+  return all.some((it) => it.shots.includes(shotId) || it.reports.some((r) => r.frameIds?.includes(shotId)))
+}
 export const edit = (id: string, fields: Edits) =>
   update(id, async (item, g) => {
     if (fields.folder && !(await result(g('folders').get(fields.folder))))
@@ -126,19 +153,59 @@ export const attach = (id: string, shots: Shot[]) =>
     }
   })
 export const detach = (id: string, shotId: string) =>
-  update(id, (item, g) => {
+  update(id, async (item, g) => {
     if (!item.shots.includes(shotId) || item.cover.id === shotId) throw Error('不能移除封面。')
-    g('shots').delete(shotId)
     item.shots = item.shots.filter((x) => x !== shotId)
+    const all: Item[] = await result(g('items').getAll())
+    const merged = all.map((it) => (it.id === id ? item : it))
+    if (!isShotReferenced(merged, shotId)) g('shots').delete(shotId)
+  })
+export const replaceShot = (id: string, oldShotId: string, next: Shot) =>
+  update(id, async (item, g) => {
+    const idx = item.shots.indexOf(oldShotId)
+    if (idx < 0) throw Error('当前画面已不存在。')
+    g('shots').add(next)
+    item.shots = item.shots.map((x, i) => (i === idx ? next.id : x))
+    if (item.cover.id === oldShotId || idx === 0) {
+      const { blob: _, ...cover } = next
+      item.cover = cover
+    }
+    const all: Item[] = await result(g('items').getAll())
+    const merged = all.map((it) => (it.id === id ? item : it))
+    if (!isShotReferenced(merged, oldShotId)) g('shots').delete(oldShotId)
+  })
+export const setCover = (id: string, shotId: string) =>
+  update(id, async (item, g) => {
+    const idx = item.shots.indexOf(shotId)
+    if (idx < 0) throw Error('画面不存在。')
+    if (idx === 0 && item.cover.id === shotId) return
+    const s: Shot | undefined = await result(g('shots').get(shotId))
+    if (!s) throw Error('这张图片已被移除。')
+    item.shots = [shotId, ...item.shots.filter((x) => x !== shotId)]
+    const { blob: _, ...cover } = s
+    item.cover = cover
   })
 export const saveAnalysis = (id: string, analysis: Analysis) =>
   update(id, (item) => {
     item.reports = [analysis, ...item.reports].slice(0, 15)
   })
+export const saveAdaptation = (itemId: string, reportCreated: number, adaptation: Adaptation) =>
+  update(itemId, (item) => {
+    const report = item.reports.find((r) => r.created === reportCreated)
+    if (!report) throw Error('未找到对应的分析报告。')
+    const key = adaptation.project.trim()
+    const rest = (report.adaptations || []).filter((a) => a.project.trim() !== key)
+    report.adaptations = [{ ...adaptation, project: key }, ...rest].slice(0, 10)
+  })
 export const remove = (id: string) =>
   transaction(['items', 'shots'], async (g) => {
-    const item: Item | undefined = await result(g('items').get(id))
-    if (item) for (const frame of item.shots) g('shots').delete(frame)
+    const all: Item[] = await result(g('items').getAll())
+    const item = all.find((it) => it.id === id)
+    if (item) {
+      const rest = all.filter((it) => it.id !== id)
+      const candidates = new Set([...item.shots, ...item.reports.flatMap((r) => r.frameIds ?? [])])
+      for (const frame of candidates) if (!isShotReferenced(rest, frame)) g('shots').delete(frame)
+    }
     g('items').delete(id)
   })
 export const saveFolder = (name: string, current?: Collection) =>
@@ -175,12 +242,20 @@ export const merge = (data: Library & { shots: Shot[] }) =>
   transaction(['items', 'shots', 'folders'], async (g) => {
     const keys = new Set(await result(g('items').getAllKeys()))
     const folderIds = new Set(await result(g('folders').getAllKeys()))
+    const existingShots = new Set(await result(g('shots').getAllKeys()))
     const images = new Map(data.shots.map((s) => [s.id, s]))
     let count = 0
     for (const folder of data.folders) if (!folderIds.has(folder.id)) g('folders').add(folder)
     for (const item of data.items) {
       if (keys.has(item.id)) continue
-      for (const key of item.shots) g('shots').add(images.get(key))
+      const refs = new Set([...item.shots, ...item.reports.flatMap((r) => r.frameIds ?? [])])
+      for (const key of refs) {
+        const s = images.get(key)
+        if (s && !existingShots.has(key)) {
+          g('shots').add(s)
+          existingShots.add(key)
+        }
+      }
       g('items').add(item)
       count++
     }

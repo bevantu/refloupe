@@ -9,6 +9,7 @@ const { version } = JSON.parse(await readFile('package.json', 'utf8'))
 const manifest = JSON.parse(await readFile('extension/manifest.json', 'utf8'))
 assert.equal(version, manifest.version)
 assert.match(version, /^\d+\.\d+\.\d+$/)
+assert.ok((await readFile('bridge/subscription.mjs', 'utf8')).includes("version: '" + version + "'"))
 if (process.platform !== 'darwin') throw Error('请在 macOS 上制作发布包。')
 const bundle = 'Design-Lens-' + version + '-macOS'
 const files = [
@@ -44,6 +45,7 @@ const files = [
     '安装分析助手.command',
     '移除分析助手.command',
   ].map((name) => 'bridge/' + name),
+  'LICENSE',
   '使用指南.md',
   '开始使用.txt',
 ]
@@ -58,7 +60,7 @@ try {
   for (const relative of files) {
     const path = join(stage, relative)
     await mkdir(dirname(path), { recursive: true })
-    await copyFile(relative.includes('/') ? relative : 'docs/' + relative, path)
+    await copyFile(relative === 'LICENSE' || relative.includes('/') ? relative : 'docs/' + relative, path)
   }
   execFileSync('/usr/bin/ditto', ['-c', '-k', '--norsrc', '--keepParent', stage, archive])
   const check = join(temp, 'check')

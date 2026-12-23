@@ -1,0 +1,29 @@
+name: Feature or Design Suggestion
+description: 建议新功能、优化设计拆解提示词或适配新设计网站
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: 建议类型
+      options:
+        - 设计拆解 / 提示词 / 词库质量优化
+        - 新设计网站收藏适配
+        - 跨平台支持（Windows / Linux）
+        - 界面交互 / 无障碍 / 国际化
+        - 其他功能建议
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想解决什么场景或痛点？
+      description: 结合你的真实设计或开发工作流描述一下会很有帮助。
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望的实现方式
+      description: 如果有参考例子、Prompt 写法或交互草图，欢迎贴在这里。

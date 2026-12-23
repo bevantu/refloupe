@@ -1,0 +1,46 @@
+name: Bug Report
+description: 反馈程序错误、页面适配失效或分析异常
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！提交前请确认**不要在截图、日志或文本中贴出你的 API 密钥或个人隐私信息**。
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 问题描述
+      description: 发生了什么？你原本预期是什么效果？
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开页面 / 功能...
+        2. 点击...
+        3. 出现报错...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Design Lens 版本
+      placeholder: 例如 0.4.0
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 运行环境
+      description: 操作系统、浏览器版本、Node.js 版本（如使用一键分析）
+      placeholder: 例如 macOS 15 / Chrome 132 / Node 22.18
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: 补充信息或脱敏截图
+      description: 如涉及特定设计网站按钮未出现，请附带网页地址（可去掉个人参数）。

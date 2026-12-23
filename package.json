@@ -1,7 +1,17 @@
 {
   "name": "design-lens",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
+  "license": "MIT",
+  "author": "Bevan (https://github.com/bevantu)",
+  "homepage": "https://github.com/bevantu/UIDesign#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bevantu/UIDesign.git"
+  },
+  "bugs": {
+    "url": "https://github.com/bevantu/UIDesign/issues"
+  },
   "type": "module",
   "description": "Design Lens · 私人设计灵感库与界面分析助手",
   "engines": {

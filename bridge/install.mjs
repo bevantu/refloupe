@@ -1,5 +1,5 @@
-import { mkdir, writeFile, readFile, copyFile, chmod, unlink, rmdir } from 'node:fs/promises'
-import { join, dirname } from 'node:path'
+import { access, mkdir, writeFile, readFile, copyFile, chmod, unlink, rmdir } from 'node:fs/promises'
+import { join, dirname, isAbsolute } from 'node:path'
 import { homedir } from 'node:os'
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -56,14 +56,72 @@ exec ${quote(process.execPath)} ${quote(join(dir, 'host.mjs'))} "$@"
   }
   await writeFile(path, JSON.stringify(descriptor, null, 2), { mode: 0o600 })
 }
+export const knownBrowsers = [
+  'Google/Chrome',
+  'Google/Chrome Beta',
+  'Google/Chrome Canary',
+  'Chromium',
+  'Arc/User Data',
+  'BraveSoftware/Brave-Browser',
+  'Microsoft Edge',
+  'Vivaldi',
+]
+export async function detectBrowsers(root = join(homedir(), 'Library', 'Application Support')) {
+  const detected = ['Google/Chrome']
+  for (const browser of knownBrowsers) {
+    if (browser === 'Google/Chrome') continue
+    try {
+      await access(join(root, browser))
+      detected.push(browser)
+    } catch {}
+  }
+  return detected
+}
+function validBrowserPath(browser) {
+  if (typeof browser !== 'string' || !browser.trim() || isAbsolute(browser)) {
+    throw Error('浏览器目录参数无效。')
+  }
+  const parts = browser.split(/[\\/]/)
+  if (parts.some((part) => !part || part === '.' || part === '..')) {
+    throw Error('浏览器目录参数无效。')
+  }
+  return browser
+}
+export async function installAll({
+  root = join(homedir(), 'Library', 'Application Support'),
+  browsers,
+  remove = false,
+} = {}) {
+  const targets = browsers?.length
+    ? browsers.map(validBrowserPath)
+    : remove
+      ? [...knownBrowsers]
+      : await detectBrowsers(root)
+  for (const browser of targets) {
+    await install({ root, browser, remove })
+  }
+  return targets
+}
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const remove = process.argv.includes('--remove')
+  const args = process.argv.slice(2)
+  const remove = args.includes('--remove')
+  let explicit = ''
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--browser') {
+      explicit = args[i + 1] || ''
+      if (!explicit) throw Error('请提供 --browser 的目录名称。')
+      i++
+    } else if (args[i].startsWith('--browser=')) {
+      explicit = args[i].slice('--browser='.length)
+      if (!explicit) throw Error('请提供 --browser 的目录名称。')
+    }
+  }
   if (process.platform !== 'darwin') throw Error('此安装包仅适用于 macOS。')
   if (!remove && parseInt(process.versions.node) < 22) throw Error('需要 Node.js 22 或更新版本。')
-  await install({ remove })
+  const targets = await installAll({ browsers: explicit ? [explicit] : undefined, remove })
   console.log(
     remove
-      ? '已移除本机配套程序，灵感库保持不变。'
-      : 'Design Lens 本机配套程序已就绪。请在灵感库的「设置」里连接大模型。',
+      ? '已移除本机配套程序（' + targets.join('、') + '），灵感库保持不变。'
+      : 'Design Lens 本机配套程序已就绪（' + targets.join('、') + '）。请在灵感库的「设置」里连接大模型。',
   )
 }

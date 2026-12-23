@@ -102,7 +102,10 @@ export async function prepare(blob: Blob, selection?: Rect): Promise<Shot> {
 export async function forAnalysis(blob: Blob, deep: boolean) {
   const bmp = await bitmap(blob)
   try {
-    const c = draw(bmp, { x: 0, y: 0, w: bmp.width, h: bmp.height }, deep ? 1920 : 1280)
+    const longEdge = Math.max(bmp.width, bmp.height)
+    const shortEdge = Math.max(1, Math.min(bmp.width, bmp.height))
+    const max = deep ? (longEdge > 1920 && longEdge / shortEdge >= 1.55 ? 2400 : 1920) : 1280
+    const c = draw(bmp, { x: 0, y: 0, w: bmp.width, h: bmp.height }, max)
     return encode(await c.convertToBlob({ type: 'image/jpeg', quality: 0.9 }))
   } finally {
     bmp.close()

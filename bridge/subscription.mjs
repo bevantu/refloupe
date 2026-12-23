@@ -193,7 +193,7 @@ export async function subscriptionCatalog(bin, cwd, signal) {
       }
     })
     send('initialize', {
-      clientInfo: { name: 'design_lens', title: 'Design Lens', version: '0.3.0' },
+      clientInfo: { name: 'design_lens', title: 'Design Lens', version: '0.4.0' },
       capabilities: { experimentalApi: false },
     })
   })

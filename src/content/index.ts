@@ -10,13 +10,17 @@ function mount(website: Site) {
     'all:initial!important;position:fixed!important;z-index:2147483646!important;top:0!important;left:0!important;width:0!important;height:0!important;display:none!important;'
   const root = host.attachShadow({ mode: 'closed' })
   root.innerHTML = `<style>
- *{box-sizing:border-box}button{display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid #ffffff42;background:#242522ee;color:white;padding:0 13px;height:37px;white-space:nowrap;border-radius:20px;font:550 13px/1.3 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;box-shadow:0 3px 12px #17171332;cursor:pointer;backdrop-filter:blur(12px);transition:background .15s}
+ *{box-sizing:border-box}.bar{display:inline-flex;align-items:center;gap:4px}
+ button{display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid #ffffff42;background:#242522ee;color:white;padding:0 13px;height:37px;white-space:nowrap;border-radius:20px;font:550 13px/1.3 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;box-shadow:0 3px 12px #17171332;cursor:pointer;backdrop-filter:blur(12px);transition:background .15s}
+ button.plus{width:37px;padding:0}
  button:hover{background:#eb4c27}button:focus-visible{outline:3px solid #ff9c85}button:disabled{cursor:progress}
  button.saved{background:#14694d}button.error{background:#903f23}
- svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round}
- </style><button type="button" title="收藏到 Design Lens"><svg viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-5-7 5V4a1 1 0 0 1 1-1Z"/></svg><span>收藏灵感</span></button>`
-  const btn = root.querySelector('button')!,
-    label = root.querySelector('span')!
+ svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+ </style><div class="bar"><button type="button" class="main" title="收藏到 Design Lens"><svg viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-5-7 5V4a1 1 0 0 1 1-1Z"/></svg><span>收藏灵感</span></button><button type="button" class="plus" title="追加到最近收藏的作品" aria-label="追加到最近收藏的作品"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>`
+  const bar = root.querySelector('.bar') as HTMLElement,
+    btn = root.querySelector('.main') as HTMLButtonElement,
+    plus = root.querySelector('.plus') as HTMLButtonElement,
+    label = btn.querySelector('span')!
   let active: Media | undefined,
     saved = '',
     hideTimer = 0,
@@ -34,7 +38,7 @@ function mount(website: Site) {
     const r = active.getBoundingClientRect()
     if (r.bottom < 50 || r.top > innerHeight - 50) return hide()
     host.style.setProperty('display', 'block', 'important')
-    const width = btn.offsetWidth
+    const width = bar.offsetWidth
     host.style.setProperty(
       'left',
       Math.max(6, Math.min(innerWidth - width - 10, r.right - width - 12)) + 'px',
@@ -85,7 +89,8 @@ function mount(website: Site) {
       active = found
       saved = ''
       current = identity(found)
-      btn.className = ''
+      btn.className = 'main'
+      plus.hidden = false
       label.textContent = '收藏灵感'
       btn.title = '收藏到 Design Lens'
       if (!host.isConnected) document.documentElement.append(host)
@@ -166,8 +171,11 @@ function mount(website: Site) {
       ev.preventDefault()
       ev.stopPropagation()
       if (!ev.isTrusted || working || !active) return
+      const clicked = ev.composedPath().find((n): n is HTMLButtonElement => n instanceof HTMLButtonElement)
+      const appendRecent = clicked === plus
       working = true
       btn.disabled = true
+      plus.disabled = true
       clearTimeout(hideTimer)
       try {
         if (saved) {
@@ -184,19 +192,26 @@ function mount(website: Site) {
             image = frame(still)
           }
         }
-        label.textContent = '收藏中…'
+        label.textContent = appendRecent ? '追加中…' : '收藏中…'
         place()
-        const response = await message({ action: 'save', src, ...details, image })
+        const response = await message({ action: 'save', src, ...details, image, appendRecent })
         saved = response.id || ''
-        btn.className = 'saved'
-        label.textContent = response.duplicate ? '已收藏 · 查看' : '已保存 · 查看'
-        btn.title = '在灵感库中打开'
+        btn.className = 'main saved'
+        plus.hidden = true
+        if (response.appended) {
+          label.textContent = '已追加 (' + (response.count || 2) + '/6) · 查看'
+          btn.title = '在「' + (response.title || '最近作品') + '」中查看'
+        } else {
+          label.textContent = response.duplicate ? '已收藏 · 查看' : '已保存 · 查看'
+          btn.title = '在灵感库中打开'
+        }
       } catch (e) {
-        label.textContent = '请用插件框选'
-        btn.className = 'error'
+        label.textContent = appendRecent ? readable(e).slice(0, 14) : '请用插件框选'
+        btn.className = 'main error'
         btn.title = readable(e)
       } finally {
         btn.disabled = false
+        plus.disabled = false
         working = false
         place()
         hideTimer = window.setTimeout(hide, 4000)

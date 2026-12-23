@@ -1,13 +1,13 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
-import { readFile, mkdtemp, access, rm } from 'node:fs/promises'
+import { readFile, mkdtemp, mkdir, access, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { site, splitTags, validUrl, sourceFor } from '../src/shared/model.ts'
 import { assetUrl, allowAsset } from '../src/shared/sites.ts'
 import { paletteOf } from '../src/shared/image.ts'
 import { brief, isReport } from '../bridge/contract.mjs'
-import { install, quote } from '../bridge/install.mjs'
+import { detectBrowsers, install, installAll, quote } from '../bridge/install.mjs'
 import { EXTENSION_ID, HOST } from '../bridge/identity.mjs'
 import { frame, validate } from '../bridge/host.mjs'
 const sample = JSON.parse(await readFile('public/samples/orbit.json', 'utf8'))
@@ -119,15 +119,47 @@ test('Native registration binds one extension and can be removed cleanly without
     await rm(root, { recursive: true, force: true })
   }
 })
+test('detectBrowsers and installAll support multiple Chromium browsers and clean removal', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'test-lens-multi-browser-'))
+  try {
+    await mkdir(join(root, 'Arc/User Data'), { recursive: true })
+    await mkdir(join(root, 'BraveSoftware/Brave-Browser'), { recursive: true })
+    const detected = await detectBrowsers(root)
+    assert.deepEqual(detected, ['Google/Chrome', 'Arc/User Data', 'BraveSoftware/Brave-Browser'])
+    const installed = await installAll({ root })
+    assert.deepEqual(installed, detected)
+    for (const browser of detected) {
+      const path = join(root, browser, 'NativeMessagingHosts', HOST + '.json')
+      const manifest = JSON.parse(await readFile(path, 'utf8'))
+      assert.deepEqual(manifest.allowed_origins, ['chrome-extension://' + EXTENSION_ID + '/'])
+      assert.equal(manifest.path, join(root, 'Design Lens/bridge/run'))
+    }
+    await assert.rejects(installAll({ root, browsers: ['../outside'] }))
+    await assert.rejects(installAll({ root, browsers: ['/tmp/abs'] }))
+    await installAll({ root, remove: true })
+    for (const browser of detected) {
+      await assert.rejects(access(join(root, browser, 'NativeMessagingHosts', HOST + '.json')))
+    }
+    await assert.rejects(access(join(root, 'Design Lens/bridge')))
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
 test('Archive uses slices for large libraries, detects truncation and preserves Chinese text', async () => {
   const { createArchive, readArchive } = await import('../src/shared/archive.ts')
   const blob = new Blob([new Uint8Array([2, 10, 0, 19, 255, 117])], { type: 'image/png' })
   const one = { id: 'one', blob }
-  const library = { items: [{ title: '参考作品 + 画面' }], folders: [], shots: [one, { ...one, id: 'two' }] }
+  const library = {
+    items: [{ title: '参考作品 + 画面' }],
+    folders: [],
+    shots: [one, { ...one, id: 'two' }],
+    mastered: ['越界构图', '视觉平衡'],
+  }
   const binary = await createArchive(library, 0)
   assert.equal(binary.extension, '.lens')
   const read = await readArchive(binary.file)
   assert.deepEqual(read.items, library.items)
+  assert.deepEqual(read.mastered, library.mastered)
   for (const img of read.images) {
     assert.equal(img.blob.type, blob.type)
     assert.deepEqual(await img.blob.arrayBuffer(), await blob.arrayBuffer())
@@ -137,5 +169,7 @@ test('Archive uses slices for large libraries, detects truncation and preserves 
   await assert.rejects(readArchive(binary.file.slice(0, 10)))
   const small = await createArchive(library)
   assert.equal(small.extension, '.json')
-  assert.deepEqual((await readArchive(small.file)).items, library.items)
+  const smallRead = await readArchive(small.file)
+  assert.deepEqual(smallRead.items, library.items)
+  assert.deepEqual(smallRead.mastered, library.mastered)
 })

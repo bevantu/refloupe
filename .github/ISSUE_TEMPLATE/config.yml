@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 安全漏洞私密上报
+    url: https://github.com/bevantu/UIDesign/security/advisories/new
+    about: 发现与 API 密钥、钥匙串或本机桥接相关的安全隐患时，请通过此处私密提交。
