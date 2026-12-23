@@ -40,7 +40,7 @@ function Popup() {
     <main>
       <header>
         <img src="logo.svg" alt="" width="29" />
-        Design Lens<span>{count} 件收藏</span>
+        Refloupe<span>{count} 件收藏</span>
       </header>
       {saved ? (
         <section role="status">

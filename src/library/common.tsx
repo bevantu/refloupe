@@ -8,7 +8,7 @@ export function Brand() {
   return (
     <div className="brand">
       <img src="logo.svg" alt="" />
-      Design Lens
+      Refloupe
     </div>
   )
 }

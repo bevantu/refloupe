@@ -432,7 +432,7 @@ export function Detail({
                     onClick={() =>
                       download(
                         s.blob,
-                        'Design-Lens-' + (pos >= 0 ? pos + 1 : 'mix') + '.' + s.blob.type.split('/')[1],
+                        'Refloupe-' + (pos >= 0 ? pos + 1 : 'mix') + '.' + s.blob.type.split('/')[1],
                       )
                     }
                   >

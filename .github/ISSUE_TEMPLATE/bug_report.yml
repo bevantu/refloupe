@@ -27,7 +27,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Design Lens 版本
+      label: Refloupe 版本
       placeholder: 例如 0.4.0
     validations:
       required: true

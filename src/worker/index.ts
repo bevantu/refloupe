@@ -140,25 +140,25 @@ function registerMenus() {
   if (!chrome.contextMenus) return
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
-      id: 'design-lens-image',
-      title: 'Design Lens：收藏这张图片',
+      id: 'refloupe-image',
+      title: 'Refloupe：收藏这张图片',
       contexts: ['image'],
     })
     chrome.contextMenus.create({
-      id: 'design-lens-area',
-      title: 'Design Lens：框选当前画面',
+      id: 'refloupe-area',
+      title: 'Refloupe：框选当前画面',
       contexts: ['page', 'image'],
     })
     chrome.contextMenus.create({
-      id: 'design-lens-whole',
-      title: 'Design Lens：收藏当前画面',
+      id: 'refloupe-whole',
+      title: 'Refloupe：收藏当前画面',
       contexts: ['page'],
     })
   })
 }
 chrome.contextMenus?.onClicked.addListener(async (info, tab) => {
   if (!tab?.id) return
-  if (info.menuItemId === 'design-lens-image' && info.srcUrl) {
+  if (info.menuItemId === 'refloupe-image' && info.srcUrl) {
     try {
       const pageUrl = validUrl(tab.url)
       const website = site(pageUrl)
@@ -188,9 +188,9 @@ chrome.contextMenus?.onClicked.addListener(async (info, tab) => {
       return
     }
   }
-  if (info.menuItemId === 'design-lens-area' || info.menuItemId === 'design-lens-whole') {
+  if (info.menuItemId === 'refloupe-area' || info.menuItemId === 'refloupe-whole') {
     try {
-      const intent = info.menuItemId === 'design-lens-whole' ? 'whole' : 'area'
+      const intent = info.menuItemId === 'refloupe-whole' ? 'whole' : 'area'
       const res = await capture(tab.id, tab.windowId, intent)
       if (intent === 'whole' && res.id) await open('#item/' + res.id)
     } catch {

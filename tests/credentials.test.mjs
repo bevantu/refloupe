@@ -143,10 +143,10 @@ test('Keychain failures are distinct from missing keys and contain no underlying
 test(
   'Real macOS security round trip in a disposable private keychain',
   {
-    skip: process.platform !== 'darwin' || process.env.DESIGN_LENS_TEST_KEYCHAIN !== '1',
+    skip: process.platform !== 'darwin' || process.env.REFLOUPE_TEST_KEYCHAIN !== '1',
   },
   async (t) => {
-    const dir = await mkdtemp('/private/tmp/design-lens-test-')
+    const dir = await mkdtemp('/private/tmp/refloupe-test-')
     const file = dir + '/isolated.keychain'
     t.after(() => rm(dir, { recursive: true, force: true }))
     const setup = childProcess.spawnSync('/usr/bin/security', ['-i'], {

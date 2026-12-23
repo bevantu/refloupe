@@ -28,7 +28,7 @@ import type {
 import { forAnalysis, measureFrame } from './image.ts'
 import { shot } from './db.ts'
 
-const host = 'studio.designlens.codex'
+const host = 'studio.refloupe.codex'
 type Response = {
   ok: boolean
   catalog?: Catalog

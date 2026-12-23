@@ -1,16 +1,16 @@
-Design Lens  ·  设计灵感库  0.4.0
+Refloupe  ·  设计灵感库  0.4.0
 
 第一次安装
   1. 把解压后的整个文件夹移到准备长期保留的位置。
   2. 用 Chrome 打开 chrome://extensions，开启「开发者模式」。
   3. 点击「加载已解压的扩展程序」，选中里面的 extension 文件夹。
-  4. 从浏览器右上角的拼图菜单固定橙红色的 Design Lens 图标。
+  4. 从浏览器右上角的拼图菜单固定橙红色的 Refloupe 图标。
   5. 刷新安装前已经打开的作品页。
 
 从旧版升级
   在「设置」导出备份。保留原插件，用新版 extension 的内容覆盖原目录。
   使用一键分析时，必须重新运行新版 bridge 文件夹里的「安装分析助手.command」。
-  在 chrome://extensions 重新加载 Design Lens，重新打开灵感库并刷新作品页。
+  在 chrome://extensions 重新加载 Refloupe，重新打开灵感库并刷新作品页。
   旧报告仍可查看。之前已连接 ChatGPT 时，打开「大模型设置」核对分析偏好。
 
 先试一次

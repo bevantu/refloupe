@@ -20,7 +20,7 @@ export async function install({
   browser = 'Google/Chrome',
   remove = false,
 } = {}) {
-  const dir = join(root, 'Design Lens', 'bridge')
+  const dir = join(root, 'Refloupe', 'bridge')
   const dest = join(root, browser, 'NativeMessagingHosts')
   const path = join(dest, HOST + '.json')
   const launcher = join(dir, 'run')
@@ -49,7 +49,7 @@ exec ${quote(process.execPath)} ${quote(join(dir, 'host.mjs'))} "$@"
   await chmod(launcher, 0o700)
   const descriptor = {
     name: HOST,
-    description: 'Design Lens · 本机模型连接',
+    description: 'Refloupe · 本机模型连接',
     path: launcher,
     type: 'stdio',
     allowed_origins: ['chrome-extension://' + EXTENSION_ID + '/'],
@@ -122,6 +122,6 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   console.log(
     remove
       ? '已移除本机配套程序（' + targets.join('、') + '），灵感库保持不变。'
-      : 'Design Lens 本机配套程序已就绪（' + targets.join('、') + '）。请在灵感库的「设置」里连接大模型。',
+      : 'Refloupe 本机配套程序已就绪（' + targets.join('、') + '）。请在灵感库的「设置」里连接大模型。',
   )
 }

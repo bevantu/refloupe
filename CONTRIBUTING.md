@@ -1,6 +1,6 @@
-# 参与贡献 (Contributing to Design Lens)
+# 参与贡献 (Contributing to Refloupe)
 
-欢迎任何对设计、审美教学、Chrome 扩展或 AI 工程感兴趣的朋友一起完善 **Design Lens**！无论你是设计师、前端工程师，还是只是在使用中遇到了不顺手的地方，都非常欢迎提 Issue 或 PR。
+欢迎任何对设计、审美教学、Chrome 扩展或 AI 工程感兴趣的朋友一起完善 **Refloupe**！无论你是设计师、前端工程师，还是只是在使用中遇到了不顺手的地方，都非常欢迎提 Issue 或 PR。
 
 ## 环境要求
 
@@ -32,7 +32,7 @@ npm run format
 
 额外专项检查（按需运行）：
 - `npm run test:clip`：视频抽帧测试（需本机安装 FFmpeg）
-- `npm run release`：在 macOS 上生成 `release/Design-Lens-<version>-macOS.zip` 并解压逐文件校验 SHA-256
+- `npm run release`：在 macOS 上生成 `release/Refloupe-<version>-macOS.zip` 并解压逐文件校验 SHA-256
 - `npm run test:bundle`：解压安装包并跑全套浏览器回归（加 `--native` 可联调本机 Codex）
 
 ## 代码结构概览

@@ -1,8 +1,8 @@
-# Design Lens · 设计灵感库
+# Refloupe · 设计参考与审美拆解库
 
 在 Chrome 里收藏喜欢的平面与界面作品，让 AI 像会讲课的资深设计师一样讲清楚它好在哪里、有哪些值得记住的设计词，以及怎样用贴切的提示词让图像 AI 或界面 AI 做出同样的气质。
 
-[下载 macOS 版](https://github.com/bevantu/UIDesign/releases/latest) · [安装和使用指南](docs/使用指南.md) · [一分钟上手](docs/开始使用.txt) · [English](README.en.md) · [MIT License](LICENSE)
+[下载 macOS 版](https://github.com/bevantu/refloupe/releases/latest) · [安装和使用指南](docs/使用指南.md) · [一分钟上手](docs/开始使用.txt) · [English](README.en.md) · [MIT License](LICENSE)
 
 **0.4.0 教学式拆解与开源版本。** 升级为「整体像什么 → 关键手法（做法/原理/反例/适用场景）→ 分层词库与抽卡复习」，新增界面/图像/精修/项目四类提示词、实施稿对照验收、右键收藏与多屏裁切，并支持多款 macOS Chromium 浏览器，以 MIT 协议开源。
 
@@ -75,7 +75,7 @@
 
 - 作品、图片、作者、原网址、备注、报告和词汇掌握进度保存在当前 Chrome 个人资料中。升级、迁移或卸载前，从「设置」的「数据与隐私」导出备份。备份未加密，含图片、备注、报告和词汇掌握进度，不含模型连接配置或密钥。
 - 浏览器只在五个设计网站加载收藏按钮，图片读取另包含它们的指定图片域名。其他普通页面仅在用户主动调用工具栏、快捷键或右键菜单时截图或读取所选图片。框选时只持久保存选区。
-- 本机助手仅接受 Design Lens 的连接。订阅方式沿用本机 Codex 的登录。API 密钥存入 Mac 钥匙串。「断开」会保留密钥，想从钥匙串删除时请先点「移除密钥」并确认。
+- 本机助手仅接受 Refloupe 的连接。订阅方式沿用本机 Codex 的登录。API 密钥存入 Mac 钥匙串。「断开」会保留密钥，想从钥匙串删除时请先点「移除密钥」并确认。
 - 检测连接和刷新模型列表不会发送作品。自定义服务会收到你为它填写的密钥，使用前请核对地址。点击分析后，所选图片、相关时间点、取样色值和分析要求会发给当前选定的服务；默认不发送本机量测数据（仅在「专业选项」手动勾选时附带）。图片中的文字仍然可见，请先遮挡敏感内容。标题、作者、链接和备注不作为请求字段发出。
 - 只收藏有权查看的内容。尺寸以收藏图的像素为准，圆角是对可见轮廓的近似估算，整图色彩占比包含展板和设备外壳。动效、手势和商业效果需要实测。
 
@@ -96,7 +96,7 @@ npm run verify
 | --- | --- |
 | `npm run test:clip` | 需要 FFmpeg 和 VP9 编码器。用三张练习图生成本地片段并检查录屏选图。 |
 | `npm run test:sites` | 访问五个公开站点，在临时资料中测试各一件作品。站点限制、登录或页面改动可能影响结果。不会调用 AI。 |
-| `DESIGN_LENS_TEST_KEYCHAIN=1 node --test tests/credentials.test.mjs` | 在 Mac 的临时独立钥匙串里检查随机测试密钥的保存、替换和移除。 |
+| `REFLOUPE_TEST_KEYCHAIN=1 node --test tests/credentials.test.mjs` | 在 Mac 的临时独立钥匙串里检查随机测试密钥的保存、替换和移除。 |
 | `npm run test:ai` | 需要本机 Codex 登录 ChatGPT。用自制练习图检查真实快速分析、持久保存和项目提示词，消耗当前账号的 Codex 额度。 |
 | `node tests/vision.mjs --deep` | 通过本机 Codex 用两张自制练习图测试深度融合分析，消耗当前 ChatGPT 账号的 Codex 额度。 |
 | `npm run release` | 在 Mac 上构建安装包，只打包列出的文件，再解压逐个校验，生成 `release/` 下的压缩包和 SHA-256 校验文件。 |

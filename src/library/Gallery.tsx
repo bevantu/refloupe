@@ -94,7 +94,7 @@ function Starters({ notify }: { notify: Notice }) {
     setBusy(x.id)
     try {
       const img = await prepare(await (await fetch('samples/' + x.id + '.webp')).blob())
-      const it = newItem({ title: x.title, url: '', author: 'Design Lens', source: '练习作品' }, [img])
+      const it = newItem({ title: x.title, url: '', author: 'Refloupe', source: '练习作品' }, [img])
       it.tags = [x.topic]
       it.example = x.id
       if (x.id === 'orbit')

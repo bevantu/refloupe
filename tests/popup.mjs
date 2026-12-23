@@ -7,7 +7,7 @@ try {
   await source.route('https://example.org/demo', (r) =>
     r.fulfill({
       contentType: 'text/html',
-      body: '<meta charset=utf-8><title>测试页面</title><style>*{margin:0}body{background:#f4edca;padding:60px;color:#343328;font:40px sans-serif}p{background:#f76939;padding:36px}</style><p>测试颜色 · Design Lens</p>',
+      body: '<meta charset=utf-8><title>测试页面</title><style>*{margin:0}body{background:#f4edca;padding:60px;color:#343328;font:40px sans-serif}p{background:#f76939;padding:36px}</style><p>测试颜色 · Refloupe</p>',
     }),
   )
   await source.goto('https://example.org/demo')

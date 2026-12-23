@@ -451,7 +451,7 @@ export function ModelSettings({
               在 Mac 上运行新版安装包里的「安装分析助手.command」。使用订阅时，还需在 Codex 登录 ChatGPT。使用
               API 时，只需助手和对应服务的密钥。
             </p>
-            <External href="https://github.com/bevantu/UIDesign/releases/latest">下载安装包</External>
+            <External href="https://github.com/bevantu/refloupe/releases/latest">下载安装包</External>
           </details>
         )}
       </fieldset>

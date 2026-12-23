@@ -16,7 +16,7 @@ function mount(website: Site) {
  button:hover{background:#eb4c27}button:focus-visible{outline:3px solid #ff9c85}button:disabled{cursor:progress}
  button.saved{background:#14694d}button.error{background:#903f23}
  svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
- </style><div class="bar"><button type="button" class="main" title="收藏到 Design Lens"><svg viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-5-7 5V4a1 1 0 0 1 1-1Z"/></svg><span>收藏灵感</span></button><button type="button" class="plus" title="追加到最近收藏的作品" aria-label="追加到最近收藏的作品"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>`
+ </style><div class="bar"><button type="button" class="main" title="收藏到 Refloupe"><svg viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-5-7 5V4a1 1 0 0 1 1-1Z"/></svg><span>收藏灵感</span></button><button type="button" class="plus" title="追加到最近收藏的作品" aria-label="追加到最近收藏的作品"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>`
   const bar = root.querySelector('.bar') as HTMLElement,
     btn = root.querySelector('.main') as HTMLButtonElement,
     plus = root.querySelector('.plus') as HTMLButtonElement,
@@ -92,7 +92,7 @@ function mount(website: Site) {
       btn.className = 'main'
       plus.hidden = false
       label.textContent = '收藏灵感'
-      btn.title = '收藏到 Design Lens'
+      btn.title = '收藏到 Refloupe'
       if (!host.isConnected) document.documentElement.append(host)
     }
     place()

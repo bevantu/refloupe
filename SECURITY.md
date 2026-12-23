@@ -11,7 +11,7 @@
 
 ## 安全设计边界
 
-Design Lens 包含浏览器扩展与本机 Native Messaging 助手（`bridge/`），在设计上遵循以下原则：
+Refloupe 包含浏览器扩展与本机 Native Messaging 助手（`bridge/`），在设计上遵循以下原则：
 
 - **最小权限**：扩展仅在明确的五个设计网站注入内容脚本，仅在用户主动操作时通过 `activeTab` 截取当前网页；`bridge/host.mjs` 仅接受来自指定 `EXTENSION_ID` 的请求与白名单动作。
 - **凭据隔离**：API 密钥保存在 macOS 钥匙串（`/usr/bin/security`），不写入 `chrome.storage`、扩展备份文件、命令行参数（`argv`）、日志或分析报告。
@@ -23,7 +23,7 @@ Design Lens 包含浏览器扩展与本机 Native Messaging 助手（`bridge/`�
 如果你发现了安全漏洞（如凭据泄露、Native Messaging 注入、跨站权限绕过或路径穿越等问题），**请不要直接提交公开 Issue**。
 
 请通过 GitHub Security Advisories 私密提交报告：
-https://github.com/bevantu/UIDesign/security/advisories/new
+https://github.com/bevantu/refloupe/security/advisories/new
 
 请在报告中尽量包含：
 1. 问题所在文件与复现步骤；

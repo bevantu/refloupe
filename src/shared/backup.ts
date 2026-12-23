@@ -47,7 +47,7 @@ export async function backup() {
     shots: shots.filter((s) => used.has(s.id)),
     mastered,
   })
-  download(file, 'Design-Lens-' + new Date().toISOString().slice(0, 10) + extension)
+  download(file, 'Refloupe-' + new Date().toISOString().slice(0, 10) + extension)
 }
 function assert(test: unknown): asserts test {
   if (!test) throw Error('备份格式或数据不完整，未导入任何内容。')

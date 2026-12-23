@@ -109,7 +109,7 @@ test('Native registration binds one extension and can be removed cleanly without
     const manifest = JSON.parse(await readFile(path, 'utf8'))
     assert.deepEqual(manifest.allowed_origins, ['chrome-extension://' + EXTENSION_ID + '/'])
     const launcher = await readFile(manifest.path, 'utf8')
-    assert.ok(launcher.includes(quote(join(root, 'Design Lens/bridge/host.mjs'))))
+    assert.ok(launcher.includes(quote(join(root, 'Refloupe/bridge/host.mjs'))))
     await access(manifest.path, 1)
     await install({ root })
     await install({ root, remove: true })
@@ -132,7 +132,7 @@ test('detectBrowsers and installAll support multiple Chromium browsers and clean
       const path = join(root, browser, 'NativeMessagingHosts', HOST + '.json')
       const manifest = JSON.parse(await readFile(path, 'utf8'))
       assert.deepEqual(manifest.allowed_origins, ['chrome-extension://' + EXTENSION_ID + '/'])
-      assert.equal(manifest.path, join(root, 'Design Lens/bridge/run'))
+      assert.equal(manifest.path, join(root, 'Refloupe/bridge/run'))
     }
     await assert.rejects(installAll({ root, browsers: ['../outside'] }))
     await assert.rejects(installAll({ root, browsers: ['/tmp/abs'] }))
@@ -140,7 +140,7 @@ test('detectBrowsers and installAll support multiple Chromium browsers and clean
     for (const browser of detected) {
       await assert.rejects(access(join(root, browser, 'NativeMessagingHosts', HOST + '.json')))
     }
-    await assert.rejects(access(join(root, 'Design Lens/bridge')))
+    await assert.rejects(access(join(root, 'Refloupe/bridge')))
   } finally {
     await rm(root, { recursive: true, force: true })
   }
@@ -156,7 +156,7 @@ test('Archive uses slices for large libraries, detects truncation and preserves 
     mastered: ['越界构图', '视觉平衡'],
   }
   const binary = await createArchive(library, 0)
-  assert.equal(binary.extension, '.lens')
+  assert.equal(binary.extension, '.refloupe')
   const read = await readArchive(binary.file)
   assert.deepEqual(read.items, library.items)
   assert.deepEqual(read.mastered, library.mastered)

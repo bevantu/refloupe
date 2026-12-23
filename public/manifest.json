@@ -1,5 +1,5 @@
 {
-  "name": "Design Lens · 设计灵感库",
+  "name": "Refloupe · 设计灵感库",
   "version": "0.4.0",
   "description": "一键收藏五大设计网站的作品，也可在其他网页框选截图。在本机整理、提取配色，可用 ChatGPT 订阅或 API 分析设计，提取可复用的提示词。",
   "manifest_version": 3,
@@ -30,7 +30,7 @@
     }
   ],
   "background": { "service_worker": "worker.js" },
-  "action": { "default_popup": "popup.html", "default_title": "Design Lens · 收藏当前画面或打开灵感库" },
+  "action": { "default_popup": "popup.html", "default_title": "Refloupe · 收藏当前画面或打开灵感库" },
   "options_page": "library.html",
   "commands": {
     "capture": {

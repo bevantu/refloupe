@@ -3,13 +3,13 @@ import { resolve, join } from 'node:path'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
-const bundle = process.env.DESIGN_LENS_BUNDLE || '.'
+const bundle = process.env.REFLOUPE_BUNDLE || '.'
 const { install, quote } = await import(pathToFileURL(resolve(bundle, 'bridge/install.mjs')).href)
 import { EXTENSION_ID } from '../bridge/identity.mjs'
 export const base = 'chrome-extension://' + EXTENSION_ID + '/'
 export async function setup({ native = false, fixture = false } = {}) {
   const ext = resolve(bundle, 'extension'),
-    root = await mkdtemp(join(tmpdir(), 'design-lens-test-'))
+    root = await mkdtemp(join(tmpdir(), 'refloupe-test-'))
   const profile = join(root, 'profile')
   const env = {
     ...process.env,
@@ -23,7 +23,7 @@ export async function setup({ native = false, fixture = false } = {}) {
     await install({ root, browser: 'profile' })
     if (fixture) {
       for (const base of [root, join(root, 'Library', 'Application Support')]) {
-        const launcher = join(base, 'Design Lens', 'bridge', 'run')
+        const launcher = join(base, 'Refloupe', 'bridge', 'run')
         await writeFile(
           launcher,
           '#!/bin/sh\nexec ' +

@@ -272,7 +272,7 @@ try {
     // A transparent project link overlays a pointer-events:none cover on Behance.
     // The author and link are siblings of the image rather than its ancestors.
     const behance = name === 'Behance'
-    const imageURL = 'https://mir-s3-cdn-cf.behance.net/design-lens-test/fixture.webp'
+    const imageURL = 'https://mir-s3-cdn-cf.behance.net/refloupe-test/fixture.webp'
     if (behance)
       await context.route(imageURL, (r) =>
         r.fulfill({ path: 'public/samples/orbit.webp', contentType: 'image/webp' }),

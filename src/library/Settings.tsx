@@ -88,7 +88,7 @@ export function Settings({
               <input
                 type="file"
                 ref={file}
-                accept="application/json,.json,.lens"
+                accept="application/json,.json,.refloupe,.lens"
                 hidden
                 onChange={(e) => {
                   const f = e.target.files?.[0]

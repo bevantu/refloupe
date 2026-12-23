@@ -211,7 +211,7 @@ function run(bin, args, cwd, input = '', timeout = 9000, signal) {
   })
 }
 async function findCodex(cwd, signal) {
-  const custom = process.env.DESIGN_LENS_CODEX
+  const custom = process.env.REFLOUPE_CODEX
   let found = false
   for (const bin of custom ? [custom] : candidates) {
     if (!isAbsolute(bin)) continue
@@ -330,7 +330,7 @@ export async function processRequest(data, signal) {
     if (provider !== 'codex' && !route.anonymous) await removeKey(provider, baseUrl)
     return { ok: true }
   }
-  const cwd = await mkdtemp(join(tmpdir(), 'design-lens-'))
+  const cwd = await mkdtemp(join(tmpdir(), 'refloupe-'))
   try {
     const bin = provider === 'codex' ? await findCodex(cwd, signal) : null
     const key = bin || route.anonymous ? '' : request.key || (await loadKey(provider, baseUrl))

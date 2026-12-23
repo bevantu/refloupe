@@ -19,7 +19,7 @@ for (const size of [16, 32, 48, 128])
     .toFile('extension/icons/' + size + '.png')
 for (const entry of ['library', 'popup']) {
   const html = `<!doctype html>
-<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><link rel="icon" href="logo.svg"><title>Design Lens · 设计灵感库</title><link rel="stylesheet" href="${entry}.css"></head>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><link rel="icon" href="logo.svg"><title>Refloupe · 设计灵感库</title><link rel="stylesheet" href="${entry}.css"></head>
 <body><div id="root"></div><script src="${entry}.js"></script></body></html>`
   await writeFile('extension/' + entry + '.html', html)
 }

@@ -11,7 +11,7 @@ assert.equal(version, manifest.version)
 assert.match(version, /^\d+\.\d+\.\d+$/)
 assert.ok((await readFile('bridge/subscription.mjs', 'utf8')).includes("version: '" + version + "'"))
 if (process.platform !== 'darwin') throw Error('请在 macOS 上制作发布包。')
-const bundle = 'Design-Lens-' + version + '-macOS'
+const bundle = 'Refloupe-' + version + '-macOS'
 const files = [
   ...[
     'library.html',

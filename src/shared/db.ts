@@ -9,13 +9,13 @@ import {
   type Shot,
   type Analysis,
 } from './model.ts'
-const channel = new BroadcastChannel('design-lens-db-v1')
+const channel = new BroadcastChannel('refloupe-db-v1')
 const local = new EventTarget()
 type Store = 'items' | 'folders' | 'shots'
 let opening: Promise<IDBDatabase> | undefined
 function db() {
   return (opening ??= new Promise((resolve, reject) => {
-    const req = indexedDB.open('design-lens', 1)
+    const req = indexedDB.open('refloupe', 1)
     req.onupgradeneeded = () => {
       for (const name of ['items', 'folders', 'shots']) req.result.createObjectStore(name, { keyPath: 'id' })
     }

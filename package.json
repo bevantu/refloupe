@@ -1,19 +1,19 @@
 {
-  "name": "design-lens",
+  "name": "refloupe",
   "version": "0.4.0",
   "private": true,
   "license": "MIT",
   "author": "Bevan (https://github.com/bevantu)",
-  "homepage": "https://github.com/bevantu/UIDesign#readme",
+  "homepage": "https://github.com/bevantu/refloupe#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/bevantu/UIDesign.git"
+    "url": "https://github.com/bevantu/refloupe.git"
   },
   "bugs": {
-    "url": "https://github.com/bevantu/UIDesign/issues"
+    "url": "https://github.com/bevantu/refloupe/issues"
   },
   "type": "module",
-  "description": "Design Lens · 私人设计灵感库与界面分析助手",
+  "description": "Refloupe · 私人设计参考与审美拆解库",
   "engines": {
     "node": ">=22.18"
   },
