@@ -62,7 +62,7 @@
 .rule dd {
   font-size: 14px;
   margin: 0;
-  color: #454541;
+  color: var(--body);
   white-space: pre-line;
 }
 .rule dt:last-of-type {
@@ -118,9 +118,9 @@
   line-height: 1.4;
   padding: 3px 9px;
   border-radius: 999px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
-  color: #4a4a45;
+  color: var(--body);
 }
 
 .technique-list {
@@ -133,14 +133,14 @@
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 15px 16px;
-  background: #fff;
+  background: var(--surface);
   transition:
     border-color 0.16s,
     box-shadow 0.16s;
 }
 .technique-card.active {
-  border-color: #f0a089;
-  box-shadow: 0 2px 10px #e74c2512;
+  border-color: var(--accent-line);
+  box-shadow: 0 2px 12px #e74c2520;
 }
 .technique-card h4 {
   margin: 0;
@@ -187,7 +187,7 @@
 }
 .tech-evidence span {
   font-weight: 560;
-  color: #55554f;
+  color: var(--body);
 }
 
 /* Layered vocabulary */
@@ -207,16 +207,16 @@
   padding: 3px 6px;
 }
 .layer-风格 {
-  background: #fff0eb;
-  color: #b53714;
+  background: var(--layer-style-bg);
+  color: var(--layer-style-fg);
 }
 .layer-手法 {
-  background: #eef4ff;
-  color: #2151a1;
+  background: var(--layer-tech-bg);
+  color: var(--layer-tech-fg);
 }
 .layer-原则 {
-  background: #ecf7f0;
-  color: #15683d;
+  background: var(--layer-rule-bg);
+  color: var(--layer-rule-fg);
 }
 .layer-其他 {
   background: var(--well);
@@ -257,8 +257,8 @@
   width: 100%;
 }
 .vocab-item:hover {
-  border-color: #d6d5ce;
-  background: #fff;
+  border-color: var(--line-hover);
+  background: var(--surface);
 }
 .vocab-item strong {
   font-size: 14px;
@@ -268,7 +268,7 @@
 .vocab-item span {
   font-size: 13px;
   line-height: 1.6;
-  color: #4f4f4a;
+  color: var(--body);
 }
 .vocab-item em {
   font-style: normal;
@@ -278,8 +278,8 @@
 }
 
 .practice-box {
-  background: #fff8f5;
-  border: 1px solid #f7dcd1;
+  background: var(--practice-bg);
+  border: 1px solid var(--practice-line);
   border-radius: 12px;
   padding: 15px 16px;
 }
@@ -308,7 +308,7 @@
   text-align: left;
   font-size: 14px;
   font-weight: 560;
-  color: #454540;
+  color: var(--body);
   padding: 8px 2px;
 }
 .fold-toggle:hover,
@@ -410,7 +410,7 @@
   font-size: 11px;
   padding: 2px 7px;
   border-radius: 999px;
-  background: #fff0eb;
+  background: var(--pink);
   color: var(--orange);
 }
 .pro-toggle svg:last-child {
@@ -466,9 +466,9 @@
   padding: 0 6px;
 }
 .prompt-switch [aria-pressed='true'] {
-  background: white;
+  background: var(--switch-on);
   color: var(--fg);
-  box-shadow: 0 1px 4px #0001;
+  box-shadow: var(--shadow-switch);
 }
 .report .prompt-section {
   margin-top: 18px;
@@ -657,7 +657,7 @@
 .compare-matched h4 svg {
   width: 15px;
   height: 15px;
-  color: #15683d;
+  color: var(--layer-rule-fg);
 }
 .compare-drifts h4 svg {
   width: 15px;
@@ -672,7 +672,7 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 12px 14px;
-  background: #fff;
+  background: var(--surface);
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -686,6 +686,6 @@
   line-height: 1.65;
 }
 .drift-fix {
-  color: #b53714 !important;
+  color: var(--orange) !important;
   font-weight: 530;
 }

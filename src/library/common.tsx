@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowUpRight, Check, Copy, LoaderCircle, X } from 'lucide-react'
+import { ArrowUpRight, Check, Copy, LoaderCircle, Moon, Sun, X } from 'lucide-react'
 import type { Notice } from '../shared/model.ts'
 import { readable } from '../shared/model.ts'
 import { shot } from '../shared/db.ts'
+import type { ResolvedTheme } from '../shared/theme.ts'
 export const accept = 'image/png,image/jpeg,image/webp,image/avif,image/gif'
 export function Brand() {
   return (
@@ -227,4 +228,12 @@ export function Palette({ colors, notify }: { colors: string[]; notify: Notice }
 }
 export const go = (view: string) => {
   location.hash = view
+}
+export function ThemeToggle({ resolved, onToggle }: { resolved: ResolvedTheme; onToggle: () => void }) {
+  const label = resolved === 'dark' ? '切换浅色模式' : '切换深色模式'
+  return (
+    <button type="button" className="icon" aria-label={label} title={label} onClick={onToggle}>
+      {resolved === 'dark' ? <Sun /> : <Moon />}
+    </button>
+  )
 }

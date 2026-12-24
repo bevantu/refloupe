@@ -1,4 +1,12 @@
 import { blank, loadPreferences, activeRoute } from '../shared/preferences.ts'
+import {
+  applyTheme,
+  readCachedTheme,
+  saveTheme,
+  subscribeTheme,
+  type ResolvedTheme,
+  type ThemeMode,
+} from '../shared/theme.ts'
 import { createRoot } from 'react-dom/client'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertCircle, ArrowRight, Check, X } from 'lucide-react'
@@ -23,7 +31,9 @@ function App() {
   const [message, say] = useState(''),
     [search, setSearch] = useState(''),
     [settings, setSettings] = useState(false),
-    [prefs, setPrefs] = useState(blank)
+    [prefs, setPrefs] = useState(blank),
+    [theme, setThemeState] = useState<ThemeMode>(readCachedTheme),
+    [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() => applyTheme(readCachedTheme()))
   const [files, setFiles] = useState<File[]>(),
     [mix, setMix] = useState<Library['items']>(),
     [job, setJob] = useState<Job>()
@@ -60,6 +70,18 @@ function App() {
       setErr(readable(e))
     }
   }, [])
+  useEffect(() => {
+    return subscribeTheme((mode, resolved) => {
+      setThemeState(mode)
+      setResolvedTheme(resolved)
+    })
+  }, [])
+  const changeTheme = (next: ThemeMode) => {
+    setThemeState(next)
+    setResolvedTheme(applyTheme(next))
+    void saveTheme(next)
+  }
+  const toggleTheme = () => changeTheme(resolvedTheme === 'dark' ? 'light' : 'dark')
   useEffect(() => {
     void refresh()
     const stop = subscribe(refresh)
@@ -184,7 +206,16 @@ function App() {
       {crop ? (
         <Crop key={path} id={path.slice(5)} notify={notify} />
       ) : item ? (
-        <Detail key={item.id} item={item} folders={data.folders} back={back} focus={focus} {...actions} />
+        <Detail
+          key={item.id}
+          item={item}
+          folders={data.folders}
+          back={back}
+          focus={focus}
+          resolvedTheme={resolvedTheme}
+          toggleTheme={toggleTheme}
+          {...actions}
+        />
       ) : path.startsWith('item/') ? (
         <div className="empty">
           <h3>这件作品已移除</h3>
@@ -201,6 +232,8 @@ function App() {
           setSearch={setSearch}
           addFiles={() => setFiles([])}
           combine={setMix}
+          resolvedTheme={resolvedTheme}
+          toggleTheme={toggleTheme}
         />
       )}
       {files && (
@@ -214,7 +247,15 @@ function App() {
       )}
       {mix && <Mix {...actions} items={mix} close={() => setMix(undefined)} />}
       {settings && (
-        <Settings notify={notify} prefs={prefs} update={setPrefs} close={() => setSettings(false)} />
+        <Settings
+          notify={notify}
+          prefs={prefs}
+          update={setPrefs}
+          theme={theme}
+          resolvedTheme={resolvedTheme}
+          setTheme={changeTheme}
+          close={() => setSettings(false)}
+        />
       )}
       {busyItem && !mix && item?.id !== busyItem.id && (
         <button className="job-indicator" onClick={() => go('item/' + busyItem.id)}>

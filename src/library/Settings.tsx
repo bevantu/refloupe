@@ -1,8 +1,19 @@
 import { useRef, useState } from 'react'
-import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, HardDrive, ShieldCheck } from 'lucide-react'
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  CheckCircle2,
+  HardDrive,
+  Monitor,
+  Moon,
+  ShieldCheck,
+  Sun,
+  SunMoon,
+} from 'lucide-react'
 import { Dialog, Loader } from './common.tsx'
 import { readable, type Notice } from '../shared/model.ts'
 import { backup, restore } from '../shared/backup.ts'
+import type { ResolvedTheme, ThemeMode } from '../shared/theme.ts'
 import { ModelSettings, type ModelProps } from './ModelSettings.tsx'
 import './model-settings.css'
 export function Settings({
@@ -10,11 +21,17 @@ export function Settings({
   notify,
   prefs,
   update,
+  theme,
+  resolvedTheme,
+  setTheme,
 }: ModelProps & {
   close: () => void
   notify: Notice
+  theme: ThemeMode
+  resolvedTheme: ResolvedTheme
+  setTheme: (next: ThemeMode) => void
 }) {
-  const [models, tab] = useState(true)
+  const [tab, setTab] = useState<'models' | 'appearance' | 'data'>('models')
   const [busy, setBusy] = useState(''),
     [hint, setHint] = useState(''),
     [problem, setProblem] = useState('')
@@ -36,28 +53,67 @@ export function Settings({
       <div className="tabs settings-tabs">
         <button
           disabled={!!busy}
-          aria-pressed={models}
-          className={models ? 'on' : ''}
-          onClick={() => tab(true)}
+          aria-pressed={tab === 'models'}
+          className={tab === 'models' ? 'on' : ''}
+          onClick={() => setTab('models')}
         >
           大模型设置
         </button>
         <button
           disabled={!!busy}
-          aria-pressed={!models}
-          className={!models ? 'on' : ''}
-          onClick={() => tab(false)}
+          aria-pressed={tab === 'appearance'}
+          className={tab === 'appearance' ? 'on' : ''}
+          onClick={() => setTab('appearance')}
+        >
+          外观
+        </button>
+        <button
+          disabled={!!busy}
+          aria-pressed={tab === 'data'}
+          className={tab === 'data' ? 'on' : ''}
+          onClick={() => setTab('data')}
         >
           数据与隐私
         </button>
       </div>
-      {models ? (
+      {tab === 'models' ? (
         <ModelSettings
           prefs={prefs}
           update={update}
           busy={!!busy}
           setBusy={(val) => setBusy(val ? 'connect' : '')}
         />
+      ) : tab === 'appearance' ? (
+        <div className="settings">
+          <h3>
+            <SunMoon />
+            界面外观
+          </h3>
+          <p>选择灵感库与弹窗的配色模式。默认跟随系统外观自动切换。</p>
+          <div className="theme-switch" role="group" aria-label="外观模式">
+            <button type="button" aria-pressed={theme === 'system'} onClick={() => setTheme('system')}>
+              <Monitor />
+              跟随系统
+            </button>
+            <button type="button" aria-pressed={theme === 'light'} onClick={() => setTheme('light')}>
+              <Sun />
+              浅色
+            </button>
+            <button type="button" aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}>
+              <Moon />
+              深色
+            </button>
+          </div>
+          <p className="caption">
+            {theme === 'system'
+              ? `当前已跟随系统，显示为${resolvedTheme === 'dark' ? '深色' : '浅色'}模式。`
+              : theme === 'light'
+                ? '已固定为浅色模式。'
+                : '已固定为深色模式。'}
+          </p>
+          <hr />
+          <p>外观偏好仅保存在当前浏览器，不影响作品原图与取样色值，也不会随备份导出。</p>
+        </div>
       ) : (
         <>
           <div className="settings">

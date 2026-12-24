@@ -1,87 +1,149 @@
-# Refloupe · 设计参考与审美拆解库
+<div align="center">
 
-在 Chrome 里收藏喜欢的平面与界面作品，让 AI 像会讲课的资深设计师一样讲清楚它好在哪里、有哪些值得记住的设计词，以及怎样用贴切的提示词让图像 AI 或界面 AI 做出同样的气质。
+<img src="public/logo.svg" width="76" height="76" alt="Refloupe Logo" />
 
-[下载 macOS 版](https://github.com/bevantu/refloupe/releases/latest) · [安装和使用指南](docs/使用指南.md) · [一分钟上手](docs/开始使用.txt) · [English](README.en.md) · [MIT License](LICENSE)
+<h1>Refloupe</h1>
 
-**0.4.0 教学式拆解与开源版本。** 升级为「整体像什么 → 关键手法（做法/原理/反例/适用场景）→ 分层词库与抽卡复习」，新增界面/图像/精修/项目四类提示词、实施稿对照验收、右键收藏与多屏裁切，并支持多款 macOS Chromium 浏览器，以 MIT 协议开源。
+**你的私人设计参考库 & AI 审美拆解助手**
+在浏览器里随手收藏喜欢的界面与平面设计，让 AI 像资深设计师一样**指着原图讲清好在哪**，并一键转成**能直接发给 AI 的提示词**。
 
-> **平台支持说明：** 收藏、整理、裁切与对照验收等本机功能可在全平台 Chromium 浏览器中使用；一键 AI 分析助手（`bridge/`）目前仅支持 **macOS + Node.js 22+**，默认自动检测并配置 Chrome、Arc、Brave、Edge、Vivaldi 等浏览器。欢迎通过 PR 贡献 Windows / Linux 适配。
+[![Version](https://img.shields.io/badge/version-v0.4.0-ef522e?style=flat-square)](https://github.com/bevantu/refloupe/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-1c1917?style=flat-square)](LICENSE)
+[![Browser](https://img.shields.io/badge/browser-Chrome%20%7C%20Arc%20%7C%20Brave%20%7C%20Edge-44403c?style=flat-square)](#quick-start)
+[![Bridge](https://img.shields.io/badge/AI%20分析助手-macOS%20·%20Node%2022+-78716c?style=flat-square)](#connect-ai)
 
-![灵感库首页和三个原创练习项目](docs/images/welcome.png)
+[下载 macOS 版](https://github.com/bevantu/refloupe/releases/latest) · [30 秒体验](#quick-start) · [详细使用指南](docs/使用指南.md) · [更新日志](docs/版本说明.md) · [English](README.en.md)
 
-## 第一次使用
+<br />
 
-把安装包解压到长期保留的位置，在 `chrome://extensions` 开启开发者模式，点「加载已解压的扩展程序」，选择 `extension` 文件夹。刷新已经打开的作品页。
+![Refloupe 指着原图讲设计：自动高亮关键区域并拆解做法与原理](docs/images/pin.png)
 
-打开「练习作品」里的黑胶唱片，点「加入收藏并打开」。在「关键手法」找到「越界构图」，点「看位置」用高亮框对照唱片如何伸出画面，以及为什么这样做更有张力。接着看「AI 提示词」里的三种用途：
+*内置示例「Orbit · 黑胶唱片」：点一下关键手法，原图立刻框出对应位置，用大白话讲清「怎么做、为什么好、不这样会怎样」。*
 
-- **界面 AI**　给 v0、Lovable、Cursor、ChatGPT 等生成网页或界面，重整体气质，不绑死像素。
-- **图像 AI**　给 Midjourney、即梦等生图工具的英文风格短语。
-- **项目提示词**　示例的目标是吉他指板练习。把唱片的越界手法换成放大指板，只裁去无关末端，保留完整的指法标记。
+</div>
 
-这份快速分析示例可以离线查看，无需登录，也不消耗 AI 额度。
+## 它能帮你做什么？
 
-![示例报告对照原图标出越界构图的大致位置](docs/images/pin.png)
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>1. 随手收藏，哪里都能存</strong><br />
+      在 Dribbble、Behance、Layers、Awwwards、Mobbin 上悬浮一键收藏；任意网页支持右键存图与快捷键框选，也支持本地图片、录屏抽帧与多屏裁切拆屏。
+    </td>
+    <td width="50%" valign="top">
+      <strong>2. AI 指图讲透「为什么好看」</strong><br />
+      不堆玄学术语。先讲整体风格与情绪，再挑 2–5 个关键手法，按「怎么做 → 为什么好 → 不这样会怎样 → 何时能用」讲明白，并在原图高亮位置。
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>3. 一键变成 AI 提示词 & 对照验收</strong><br />
+      拆出<strong>界面 AI</strong>（v0 / Lovable / Cursor）、<strong>图像 AI</strong>（Midjourney / 即梦）和<strong>项目落地提示词</strong>；做完页面后把截图拖进来，用并排、滑块、灰阶对照找走样并生成返修提示词。
+    </td>
+    <td width="50%" valign="top">
+      <strong>4. 越存越懂，攒出自己的审美词库</strong><br />
+      自动沉淀跨作品的中英文设计词（按<strong>风格 / 手法 / 原则</strong>分层），点开例图直达原图高亮处，支持标记掌握与双模式抽卡复习。
+    </td>
+  </tr>
+</table>
 
-**从旧版升级到 0.4.0**　先在「设置」导出备份。保留原扩展，用新文件覆盖原来的 `extension` 目录。使用一键分析的 Mac 用户**必须**重新运行新版 `bridge/安装分析助手.command`（0.4.0 升级了本机助手通信协议 `languageVersion: 3`）。在 `chrome://extensions` 重新加载插件，打开灵感库，在「设置」的「大模型设置」中核对两种分析偏好。旧报告仍可查看。
+## 界面与效果一览
 
-## 用在真实项目中
+### 1. 随手收藏与整理，开箱自带 3 个练习作品
 
-| 场景 | 可以这样做 |
-| --- | --- |
-| 浏览设计网站 | 在 Dribbble、Behance、Layers、Awwwards 和 Mobbin 的作品图上点「收藏灵感」，或点旁边的 `+` 直接追加到最近收藏。其他网页支持右键「收藏这张图片」或工具栏框选。 |
-| 整理与拆屏 | 在独立的灵感库中使用文件夹、最爱、标签、备注、搜索、来源筛选和瀑布流。对多屏展板可用「裁切局部」拆成单屏并重算配色，也支持将任意画面「设为封面」。点色块复制取样色值。 |
-| 看懂好设计 | 「设计拆解」先讲整体像什么、传递什么情绪，再挑出 2 至 5 个关键手法，讲清怎么做的、为什么好、如果不这样会怎样、什么时候能用，支持在原图高亮单处或多处联动区域及总览全部位置。 |
-| 积累审美词库 | 「设计词汇」按**风格、手法、原则**三层沉淀跨报告的中英文设计词，点击例图直达原图高亮位置，支持标记已掌握及「看词想图 / 看图认手法」双模式抽卡复习。 |
-| 交给不同 AI | 「AI 提示词」分别提供**界面 AI**、**图像 AI**、可选的**精修规范**（勾选量测后生成）和**项目提示词**。「带入我的项目」支持本机拼接或轻量「AI 生成专属落地写法（不重传原图）」。 |
-| 比较流程与对照验收 | 每件作品最多保存六张图或从录屏抽帧；「融合分析」可选择两至六件作品合并借鉴点；「对照验收」支持拖入实现稿并排/滑块叠图/灰阶对比，并可让 AI 找走样生成返修提示词。 |
-| 查阅专业细节 | 配色、字体参照、构图、避坑项与深度分析后的「原图量测」收纳在报告底部的折叠区，不干扰主阅读流。 |
+- **一键收集**：在 5 大设计站作品图上点「收藏灵感」，或点旁边的 `+` 连续追加同项目多图（最多 6 张）；任意网页支持右键「收藏这张图片」、`⌥ Shift S` 框选局部或导入本地图片/录屏。
+- **轻松整理**：支持多屏「裁切局部」拆成单屏、设为封面、自动取色（点色块直接复制），以及文件夹、最爱、标签和 `⌘ K` 搜索。
 
-![通用设计语言和项目提示词可分开查看与复制](docs/images/copy.png)
+![Refloupe 灵感库首页与三个内置练习作品](docs/images/welcome.png)
+
+### 2. 把好设计直接翻译成 AI 提示词
+
+- **界面 AI**：自动剥离原作题材，提炼风格骨架与避坑约束，直接贴给 v0、Lovable、Cursor 或 ChatGPT。
+- **图像 AI**：生成英文风格短语，可直接发给 Midjourney、即梦等生图工具。
+- **带入我的项目 & 对照验收**：输入你的产品想法，无需重传原图即可生成专属落地提示词；页面做完后拖入「对照验收」，支持并排、滑块叠图、灰阶看层级，并让 AI 找走样生成返修提示词。
+
+![界面 AI、图像 AI 与项目提示词分开查看与一键复制](docs/images/copy.png)
+
+### 3. 边看边攒：设计词汇库与抽卡复习
+
+- **三层词库**：每次分析自动按**风格、手法、原则**三层沉淀中英文设计词与大白话释义，点击下方例图直达原图对应高亮区域。
+- **抽卡复习**：支持标记「已掌握」，并提供「看词想图 / 看图认手法」双模式抽卡，把看过的灵感真正变成自己的设计语感。
+
+![按风格、手法、原则分层整理的设计词汇库](docs/images/terms.png)
+
+### 4. 进阶细节：深度量测、多图融合与录屏抽帧
+
+深度分析会把配色占比、字体参照、避坑项与**原图量测**（局部放大四角、虚线对照圆角弧度）收纳在报告底部的折叠区，不打断主阅读流；从列表页还能勾选 **2–6 件作品**做「融合分析」，组合多张参考的优点。
+
+![深度分析后的原图量测、圆角虚线对照与整图色彩占比](docs/images/measure.png)
 
 <details>
-<summary>查看原图量测、工具栏和录屏选图界面</summary>
+<summary>查看更多界面：浏览器快捷弹窗 & 本地录屏选图</summary>
 
-![用虚线对照原图中按钮的转角。这里用自制练习图演示深度分析后的量测界面。](docs/images/measure.png)
-
-![浏览器工具栏](docs/images/popup.png)
-
-![从视频中选择画面并保留时间点](docs/images/clip.png)
+<table>
+  <tr>
+    <td align="center" valign="top" width="38%">
+      <img src="docs/images/popup.png" width="280" alt="浏览器快捷弹窗" /><br />
+      <sub><b>浏览器工具栏弹窗</b>：随时框选局部或保存当前可见画面</sub>
+    </td>
+    <td align="center" valign="top" width="62%">
+      <img src="docs/images/clip.png" alt="从本地录屏中截取关键帧" /><br />
+      <sub><b>本地录屏抽帧</b>：拖拽进度条保留关键状态与时间点，原视频不入库</sub>
+    </td>
+  </tr>
+</table>
 
 </details>
 
-## 设置分析模型
+<a id="quick-start"></a>
 
-一键分析需要 macOS 和 Node.js 22 或更新版本。运行 `bridge/安装分析助手.command`（会自动为本机已安装的 Google Chrome、Chrome Beta/Canary、Chromium、Arc、Brave、Edge 和 Vivaldi 注册连接；若双击 `.command` 被系统拦截，可在核对代码后在终端执行 `node bridge/install.mjs`，也可通过 `--browser "目录名"` 指定浏览器），然后打开灵感库左下角的「设置」，在「大模型设置」里选择连接方式。可以添加多个服务。
+## 30 秒上手（离线可试，无需账号）
 
-| 连接方式 | 如何使用 |
+1. 下载 [最新版 macOS 安装包](https://github.com/bevantu/refloupe/releases/latest) 并解压到长期保留的文件夹。
+2. 在浏览器打开 `chrome://extensions`，开启右上角**开发者模式** → 点**加载已解压的扩展程序** → 选择里面的 `extension` 文件夹。
+3. 打开 Refloupe，点左侧**练习作品 → Orbit · 黑胶唱片 → 加入收藏并打开**，即可**离线免费体验**图上高亮、设计拆解与三类 AI 提示词，无需登录也不消耗额度。
+
+<details>
+<summary>从旧版升级到 0.4.0？点此查看升级步骤</summary>
+
+1. 先在旧版灵感库的 **设置 → 数据与隐私** 中点**导出备份**，确认文件保存成功。
+2. 保留已安装的扩展，用新版 `extension/` 目录覆盖原文件（0.4.0 新增了右键菜单权限）。
+3. 使用一键分析的 Mac 用户**必须**重新运行新版 `bridge/安装分析助手.command`（通信协议已升级至 `languageVersion: 3`）。
+4. 在 `chrome://extensions` 重新加载 Refloupe，打开灵感库并在 **设置 → 大模型设置** 核对分析偏好即可（旧报告仍可正常查看）。
+
+</details>
+
+<a id="connect-ai"></a>
+
+## 连接 AI，开启一键分析
+
+> **平台支持说明：** 收藏、整理、裁切与对照验收等本机功能可在**全平台 Chromium 浏览器**使用；一键 AI 分析助手（`bridge/`）目前支持 **macOS + Node.js 22+**，会自动检测并配置 Chrome、Arc、Brave、Edge、Vivaldi 等浏览器。欢迎通过 PR 贡献 Windows / Linux 适配。
+
+1. 安装 [Node.js 22+](https://nodejs.org/)，运行安装包里的 `bridge/安装分析助手.command`（如果双击被 macOS 安全拦截，可在核对源码后在终端执行 `node bridge/install.mjs`）。
+2. 打开灵感库左下角 **设置 → 大模型设置**，添加你常用的模型服务，快速分析与深度分析可以各自混搭不同模型与思考强度：
+
+| 连接方式 | 使用方法 |
 | --- | --- |
-| ChatGPT 订阅 | 在本机新版 Codex 中用 ChatGPT 账号登录，点「连接 ChatGPT」。无需 API 密钥，使用当前账号的 [Codex 额度](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan)。 |
-| OpenAI API、Google Gemini API、DeepSeek API | 填写对应服务的 API 密钥，点「验证并保存」。无需登录 Codex。API 用量与 ChatGPT 订阅分开计费。 |
-| 自定义 API | 填写兼容 OpenAI 对话接口的可信服务地址和专用密钥。仅本机服务可免密。手动指定模型会跳过列表检测，首次分析时才会验证连接。 |
-
-在「分析偏好」分别选择快速和深度分析的模型、思考强度。选择后自动保存。「仅文字」模型不可选。「看图待确认」需要先核实模型支持图片，再勾选确认。服务不可用时分析会停止，插件不会自动切换到其他服务。
+| **ChatGPT 订阅** | 在本机新版 Codex 中登录 ChatGPT 账号，回到插件点「连接 ChatGPT」，无需密钥，消耗当前账号的 [Codex 额度](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan)。 |
+| **官方 API** | 支持 **OpenAI API**、**Google Gemini API**、**DeepSeek API**，填入对应密钥即可验证使用（与订阅分开计费）。 |
+| **自定义 API** | 填写兼容 OpenAI 对话接口的可信服务地址与专用密钥（仅本机服务可免密）。 |
 
 ![大模型设置，可分别为快速分析和深度分析选择模型与思考强度](docs/images/models.png)
 
-上图使用演示账号。你能选的模型和思考强度取决于所连接的服务和账号。
+*上图使用演示账号，实际可选模型与思考强度取决于所连服务；分析前会明确展示接收图片的服务，服务不可用时直接停止，不会私自切换到其他账号。更多参数与自定义服务说明见 [详细使用指南](docs/使用指南.md) 与 [一分钟上手](docs/开始使用.txt)。*
 
-启动分析前可以查看本次使用的模型和接收图片的服务。新报告和导出的 `DESIGN.md` 会记录服务商、模型和所选思考强度。
+## 隐私与本地优先
 
-本项目以 [MIT 协议](LICENSE) 开源，为独立社区工具，与 OpenAI、Google、DeepSeek 以及 Dribbble、Behance、Layers、Awwwards、Mobbin 无任何官方关联。当前版本尚未上架 Chrome 应用商店；使用与二次分发时请遵守所访问网站的版权规定及所选模型服务商的使用条款。
+- **数据全留本机**：收藏图片、备注、报告和词汇掌握进度保存在当前 Chrome 个人资料中，无任何云端同步；可随时在「设置」导出未加密的 `.json` / `.refloupe` 备份并合并恢复。
+- **密钥独立存放**：API 密钥保存在 **Mac 钥匙串**，不会被写入备份文件；「断开」会保留密钥，点击「移除密钥」才会从钥匙串彻底删除。
+- **仅在点击分析时发送**：只有点击分析后，所选画面、时间点、取样色值与项目要求才会发往当前选定的服务（默认不发送本机量测数据，标题/作者/链接/备注也不作为请求字段发出；如图片中含敏感文字请先自行遮挡）。
+- **最小化网页权限**：仅在 Dribbble、Behance、Layers、Awwwards、Mobbin 五个网站注入悬浮收藏按钮；其他普通网页只有在你主动点击右键菜单、快捷键或工具栏按钮时才会读取或截图。
 
-## 数据和权限
+详见 [详细隐私说明](docs/使用指南.md#作品与隐私) 与 [安全政策](SECURITY.md)。
 
-- 作品、图片、作者、原网址、备注、报告和词汇掌握进度保存在当前 Chrome 个人资料中。升级、迁移或卸载前，从「设置」的「数据与隐私」导出备份。备份未加密，含图片、备注、报告和词汇掌握进度，不含模型连接配置或密钥。
-- 浏览器只在五个设计网站加载收藏按钮，图片读取另包含它们的指定图片域名。其他普通页面仅在用户主动调用工具栏、快捷键或右键菜单时截图或读取所选图片。框选时只持久保存选区。
-- 本机助手仅接受 Refloupe 的连接。订阅方式沿用本机 Codex 的登录。API 密钥存入 Mac 钥匙串。「断开」会保留密钥，想从钥匙串删除时请先点「移除密钥」并确认。
-- 检测连接和刷新模型列表不会发送作品。自定义服务会收到你为它填写的密钥，使用前请核对地址。点击分析后，所选图片、相关时间点、取样色值和分析要求会发给当前选定的服务；默认不发送本机量测数据（仅在「专业选项」手动勾选时附带）。图片中的文字仍然可见，请先遮挡敏感内容。标题、作者、链接和备注不作为请求字段发出。
-- 只收藏有权查看的内容。尺寸以收藏图的像素为准，圆角是对可见轮廓的近似估算，整图色彩占比包含展板和设备外壳。动效、手势和商业效果需要实测。
+## 本地开发与开源
 
-## 开发和验证
-
-使用 Node.js 22.18 或以上版本。安装依赖后，构建输出到 `extension/`。开发者可在 Chrome 中直接加载该目录。
+需要 **Node.js 22.18+**。安装依赖并构建后，可在 `chrome://extensions` 中直接加载生成的 `extension/` 目录：
 
 ```sh
 npm ci
@@ -90,20 +152,26 @@ npx playwright install chromium
 npm run verify
 ```
 
-`npm run verify` 包括类型检查、单元测试，以及隔离浏览器中的收藏、分析表单、断线重试、提示词复制、截图、导出和恢复测试。订阅、三家官方 API、自定义 API 和钥匙串均有模拟测试。默认无需真实密钥，不消耗 AI 额度。
+`npm run verify` 会在离线隔离环境中自动执行 TypeScript 类型检查、单元测试、生产构建与端到端浏览器测试（内置模拟接口，不消耗真实 AI 额度）。
 
-| 额外检查 | 依赖与作用 |
+<details>
+<summary>展开查看：更多测试脚本、打包命令与 manifest 公钥说明</summary>
+
+| 命令 | 依赖与作用 |
 | --- | --- |
-| `npm run test:clip` | 需要 FFmpeg 和 VP9 编码器。用三张练习图生成本地片段并检查录屏选图。 |
-| `npm run test:sites` | 访问五个公开站点，在临时资料中测试各一件作品。站点限制、登录或页面改动可能影响结果。不会调用 AI。 |
-| `REFLOUPE_TEST_KEYCHAIN=1 node --test tests/credentials.test.mjs` | 在 Mac 的临时独立钥匙串里检查随机测试密钥的保存、替换和移除。 |
-| `npm run test:ai` | 需要本机 Codex 登录 ChatGPT。用自制练习图检查真实快速分析、持久保存和项目提示词，消耗当前账号的 Codex 额度。 |
-| `node tests/vision.mjs --deep` | 通过本机 Codex 用两张自制练习图测试深度融合分析，消耗当前 ChatGPT 账号的 Codex 额度。 |
-| `npm run release` | 在 Mac 上构建安装包，只打包列出的文件，再解压逐个校验，生成 `release/` 下的压缩包和 SHA-256 校验文件。 |
-| `npm run test:bundle -- --native` | 使用解压出的插件和助手重跑浏览器和录屏流程，并检测本机 ChatGPT 登录及模型列表。去掉 `--native` 可略过真实连接检测。 |
+| `npm run test:clip` | 需要 FFmpeg 与 VP9 编码器。用内置练习图生成视频片段并测试录屏选图。 |
+| `npm run test:sites` | 访问五个公开设计站测试收藏流程（不调用 AI，受站点改版或网络影响）。 |
+| `REFLOUPE_TEST_KEYCHAIN=1 node --test tests/credentials.test.mjs` | 在临时独立 Mac 钥匙串中测试密钥写入、替换与删除。 |
+| `npm run test:ai` | 需要本机 Codex 已登录 ChatGPT，测试真实快速分析与项目提示词（消耗 Codex 额度）。 |
+| `node tests/vision.mjs --deep` | 通过本机 Codex 测试双图深度融合分析（消耗 Codex 额度）。 |
+| `npm run release` | 在 macOS 上构建仅包含发布清单的压缩包并生成 `release/` 下的 SHA-256 校验。 |
+| `npm run test:bundle -- --native` | 解压发布包重跑浏览器与录屏测试，并检测本机 ChatGPT 登录与模型列表。 |
 
-`npm run bridge:install` 和 `npm run bridge:remove` 管理当前 Mac 用户的浏览器分析助手。移除助手会保留钥匙串中的密钥。常规浏览器测试使用临时个人资料。`artifacts/` 内的检查截图不会被打包或提交。
+- `npm run bridge:install` / `npm run bridge:remove` 可管理当前 Mac 用户的浏览器分析助手（移除助手不会删除钥匙串中的密钥）。
+- **关于 `manifest.json` 中的 `key`**：[public/manifest.json](public/manifest.json) 里的 `"key"` 是 RSA **公钥**（非私钥），用来固定未打包扩展的 ID 以匹配 [bridge/identity.mjs](bridge/identity.mjs) 的 Native Messaging 白名单；若 Fork 后上架 Chrome 应用商店，请移除 `"key"` 并更新 `bridge/identity.mjs` 中的扩展 ID。
 
-> **关于 `manifest.json` 中的 `key`：** [public/manifest.json](public/manifest.json) 里的 `"key"` 是 RSA **公钥**（非私钥），用来固定未打包扩展的 ID 以匹配 [bridge/identity.mjs](bridge/identity.mjs) 的 Native Messaging 白名单。如果你在 Fork 后需要发布到 Chrome 应用商店，请移除 `"key"` 字段并将商店分配的扩展 ID 填入 `bridge/identity.mjs`。
+</details>
 
-欢迎参与贡献与反馈！请查看 [贡献指南 (CONTRIBUTING.md)](CONTRIBUTING.md) 与 [安全政策 (SECURITY.md)](SECURITY.md)。
+---
+
+本项目以 [MIT 协议](LICENSE) 开源，为独立社区工具，与 OpenAI、Google、DeepSeek 以及 Dribbble、Behance、Layers、Awwwards、Mobbin 无官方关联。欢迎提交 Issue 或 PR 参与共建：[贡献指南](CONTRIBUTING.md) · [安全政策](SECURITY.md)。

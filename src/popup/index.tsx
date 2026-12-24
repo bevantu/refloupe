@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { ArrowUpRight, Scan, Monitor, Check, LoaderCircle, GalleryVerticalEnd } from 'lucide-react'
 import { collectionCount } from '../shared/db.ts'
 import { type Intent, type Reply, validUrl, readable } from '../shared/model.ts'
+import { subscribeTheme } from '../shared/theme.ts'
 import './style.css'
 function Popup() {
   const [tab, setTab] = useState<chrome.tabs.Tab>(),
@@ -13,6 +14,7 @@ function Popup() {
   useEffect(() => {
     void chrome.tabs.query({ active: true, currentWindow: true }).then(([t]) => setTab(t))
     void collectionCount().then(setCount)
+    return subscribeTheme(() => {})
   }, [])
   const allowed = !!validUrl(tab?.url) && !tab?.url?.startsWith('https://chromewebstore.google.com/')
   async function act(intent: Intent) {

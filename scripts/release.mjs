@@ -22,6 +22,7 @@ const files = [
     'popup.css',
     'content.js',
     'worker.js',
+    'theme-init.js',
     'manifest.json',
     'logo.svg',
     ...Object.values(manifest.icons),

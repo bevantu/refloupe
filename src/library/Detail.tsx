@@ -25,12 +25,13 @@ import {
   type Notice,
   type Spot,
 } from '../shared/model.ts'
-import { accept, Confirm, Dialog, External, Loader, Palette, Thumb, useShot } from './common.tsx'
+import { accept, Confirm, Dialog, External, Loader, Palette, ThemeToggle, Thumb, useShot } from './common.tsx'
 import { stampTime } from './Clip.tsx'
 import { FrameCrop } from './Crop.tsx'
 import { Organizer, filesToShots } from './Import.tsx'
 import { AnalysisForm, Working, ReportView, type AnalysisActions } from './Analyze.tsx'
 import { download } from '../shared/backup.ts'
+import type { ResolvedTheme } from '../shared/theme.ts'
 
 export type DetailFocus = { report?: number; spot?: number }
 
@@ -150,8 +151,17 @@ export function Detail({
   folders,
   back,
   focus,
+  resolvedTheme,
+  toggleTheme,
   ...actions
-}: { item: Item; folders: Collection[]; back: () => void; focus?: DetailFocus } & AnalysisActions) {
+}: {
+  item: Item
+  folders: Collection[]
+  back: () => void
+  focus?: DetailFocus
+  resolvedTheme: ResolvedTheme
+  toggleTheme: () => void
+} & AnalysisActions) {
   const { notify, job, settings, prefs, refresh } = actions
   const [frame, setFrame] = useState(item.cover.id),
     [dialog, setDialog] = useState<'' | 'delete' | 'detach' | 'edit' | 'zoom' | 'crop'>(''),
@@ -312,6 +322,7 @@ export function Detail({
         >
           <Trash2 />
         </button>
+        <ThemeToggle resolved={resolvedTheme} onToggle={toggleTheme} />
         <button className="icon" onClick={settings} aria-label="设置" title="设置">
           <Settings2 />
         </button>

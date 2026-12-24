@@ -45,8 +45,9 @@ import { layerHints, layers } from '../../bridge/contract.mjs'
 import { prepare } from '../shared/image.ts'
 import { glossary, masteredKey, type Example } from '../shared/words.ts'
 import { home } from '../shared/sites.ts'
-import { Brand, Confirm, Dialog, External, go, Loader, fmt, useShot } from './common.tsx'
+import { Brand, Confirm, Dialog, External, go, Loader, fmt, ThemeToggle, useShot } from './common.tsx'
 import { FolderForm } from './Import.tsx'
+import type { ResolvedTheme } from '../shared/theme.ts'
 const views = [
   { id: 'all', name: '全部收藏', icon: LayoutGrid },
   { id: 'fav', name: '我的最爱', icon: Heart },
@@ -620,6 +621,8 @@ type Props = Library & {
   combine: (items: Item[]) => void
   search: string
   setSearch: (s: string) => void
+  resolvedTheme: ResolvedTheme
+  toggleTheme: () => void
 }
 export function Gallery({
   items,
@@ -632,6 +635,8 @@ export function Gallery({
   combine,
   search,
   setSearch,
+  resolvedTheme,
+  toggleTheme,
 }: Props) {
   const [folderAction, setFolderAction] = useState<'new' | 'edit' | 'delete'>()
   const [drawer, setDrawer] = useState(false),
@@ -744,17 +749,20 @@ export function Gallery({
       <aside>
         <div className="side-head">
           <Brand />
-          <button
-            aria-label="收起导航"
-            title="收起导航"
-            className="icon"
-            onClick={() => {
-              if (drawer) setDrawer(false)
-              else setCompact(true)
-            }}
-          >
-            <PanelLeft />
-          </button>
+          <div className="side-tools">
+            <ThemeToggle resolved={resolvedTheme} onToggle={toggleTheme} />
+            <button
+              aria-label="收起导航"
+              title="收起导航"
+              className="icon"
+              onClick={() => {
+                if (drawer) setDrawer(false)
+                else setCompact(true)
+              }}
+            >
+              <PanelLeft />
+            </button>
+          </div>
         </div>
         <div className="side-scroll">
           <nav>
