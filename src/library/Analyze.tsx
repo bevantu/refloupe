@@ -88,7 +88,7 @@ function AnalysisOptions({ params, set }: { params: Params; set: (p: Params) => 
         <button type="button" className="pro-toggle" aria-expanded={pro} onClick={() => setPro(!pro)}>
           <SlidersHorizontal />
           <span>专业选项</span>
-          {customized && <em>{params.lens !== '综合' ? params.lens : '含量测与精修规范'}</em>}
+          {customized && <em>{params.lens !== '综合' ? params.lens : '含精修规范'}</em>}
           <ChevronDown />
         </button>
         {pro && (
@@ -110,7 +110,7 @@ function AnalysisOptions({ params, set }: { params: Params; set: (p: Params) => 
                   checked={!!params.precise}
                   onChange={(e) => set({ ...params, precise: e.target.checked })}
                 />
-                <span>向模型附带原图像素与圆角量测，并额外生成工程精修规范与 Design Tokens（默认关闭）</span>
+                <span>向模型附带原图尺寸与色彩占比，并额外生成工程精修规范与 Design Tokens（默认关闭）</span>
               </label>
             )}
           </div>
@@ -165,7 +165,7 @@ function Launch({
       <p className="caption privacy">
         {route
           ? '点击分析会把所选画面、录屏时间点（如有）、取样色值' +
-            (params.mode === 'deep' && params.precise ? '、原图量测' : '') +
+            (params.mode === 'deep' && params.precise ? '、原图尺寸与色彩占比' : '') +
             '及需求发给' +
             (route.baseUrl || providers[route.provider]) +
             '。' +
@@ -383,6 +383,7 @@ export function ReportView({
   select,
   marked,
   mark,
+  onInspect,
 }: {
   item: Item
   analysis: Analysis
@@ -395,6 +396,7 @@ export function ReportView({
   select: (index: number) => void
   marked: number
   mark: (index: number) => void
+  onInspect?: (frameId?: string) => void
 }) {
   const [page, setPage] = useState<'read' | 'copy' | 'measure' | 'compare'>('read')
   const [kind, setKind] = useState<PromptKind>('ui')
@@ -492,7 +494,14 @@ export function ReportView({
         <>
           <p className="lead">{r.summary}</p>
           {lesson ? (
-            <LessonView item={item} analysis={analysis} notify={notify} marked={marked} mark={mark} />
+            <LessonView
+              item={item}
+              analysis={analysis}
+              notify={notify}
+              marked={marked}
+              mark={mark}
+              onInspect={onInspect}
+            />
           ) : (
             <>
               {r.language ? (
@@ -590,7 +599,7 @@ export function ReportView({
           </button>
         </>
       ) : page === 'measure' ? (
-        <Measurements analysis={analysis} />
+        <Measurements analysis={analysis} notify={notify} onExpand={onInspect} />
       ) : page === 'compare' ? (
         <CompareView
           item={item}

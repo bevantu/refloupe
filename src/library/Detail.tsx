@@ -10,6 +10,7 @@ import {
   Maximize2,
   PenLine,
   Plus,
+  Ruler,
   Settings2,
   Trash2,
   X,
@@ -30,6 +31,7 @@ import { stampTime } from './Clip.tsx'
 import { FrameCrop } from './Crop.tsx'
 import { Organizer, filesToShots } from './Import.tsx'
 import { AnalysisForm, Working, ReportView, type AnalysisActions } from './Analyze.tsx'
+import { InspectDialog } from './Measurements.tsx'
 import { download } from '../shared/backup.ts'
 import type { ResolvedTheme } from '../shared/theme.ts'
 
@@ -164,7 +166,8 @@ export function Detail({
 } & AnalysisActions) {
   const { notify, job, settings, prefs, refresh } = actions
   const [frame, setFrame] = useState(item.cover.id),
-    [dialog, setDialog] = useState<'' | 'delete' | 'detach' | 'edit' | 'zoom' | 'crop'>(''),
+    [dialog, setDialog] = useState<'' | 'delete' | 'detach' | 'edit' | 'zoom' | 'crop' | 'inspect'>(''),
+    [inspectId, setInspectId] = useState(''),
     [busy, setBusy] = useState(false)
   const [config, setConfig] = useState<string | null>(null),
     [ri, select] = useState(0),
@@ -183,6 +186,10 @@ export function Detail({
   const { s, href } = useShot(id)
   const working = job?.id === item.id
   const close = () => setDialog('')
+  const openInspect = (targetId: string) => {
+    setInspectId(targetId)
+    setDialog('inspect')
+  }
   const technique = report?.result.techniques[marked]
   const spot = technique?.spot
   const primaryVisible = !!spot && report.frameIds?.[spot.image - 1] === id
@@ -437,6 +444,14 @@ export function Detail({
                     </button>
                   )}
                   <button
+                    aria-label="原图检查与标尺"
+                    title="原图检查与标尺（量距、吸管对比度、参考线与网格）"
+                    className="icon"
+                    onClick={() => openInspect(id)}
+                  >
+                    <Ruler />
+                  </button>
+                  <button
                     aria-label="下载图片"
                     title="下载图片"
                     className="icon"
@@ -636,6 +651,7 @@ export function Detail({
                 reanalyze={(draft = '') => showForm(draft)}
                 marked={visible ? marked : -1}
                 mark={mark}
+                onInspect={(fid) => openInspect(fid || id)}
                 select={(i) => {
                   setMarked(-1)
                   setShowAll(false)
@@ -648,6 +664,18 @@ export function Detail({
       </main>
       {dialog === 'edit' && <Modify {...{ item, folders, close, notify }} />}
       {dialog === 'zoom' && href && <Zoom url={href} close={close} />}
+      {dialog === 'inspect' && (
+        <InspectDialog
+          frameIds={displayIds}
+          initialId={inspectId || id}
+          frameLabels={displayIds.map((fid, i) => {
+            const shotIdx = item.shots.indexOf(fid)
+            return shotIdx >= 0 ? `画面 ${shotIdx + 1}` : `关联画面 ${i + 1}`
+          })}
+          close={close}
+          notify={notify}
+        />
+      )}
       {dialog === 'crop' && s && pos >= 0 && (
         <FrameCrop
           itemId={item.id}

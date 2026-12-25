@@ -100,19 +100,21 @@ export function LessonView({
   notify,
   marked,
   mark,
+  onInspect,
 }: {
   item: Item
   analysis: Analysis
   notify: Notice
   marked: number
   mark: (index: number) => void
+  onInspect?: (frameId?: string) => void
 }) {
   const [showDetails, setShowDetails] = useState(false)
   const [showSteps, setShowSteps] = useState(false)
   const [showMeasures, setShowMeasures] = useState(false)
   const r = analysis.result
   const words = r.vocabulary || []
-  const hasMeasures = !!analysis.measures?.length
+  const hasInspectFrames = !!(analysis.frameIds?.length || analysis.measures?.length)
   const validFrames = new Set([...item.shots, ...(analysis.frameIds || [])])
   return (
     <div className="lesson">
@@ -324,7 +326,7 @@ export function LessonView({
           )}
         </div>
 
-        {hasMeasures && (
+        {hasInspectFrames && (
           <div className={'fold' + (showMeasures ? ' open' : '')}>
             <button
               type="button"
@@ -336,12 +338,12 @@ export function LessonView({
               }}
             >
               <Ruler />
-              <span>原图量测（像素与圆角近似对照）</span>
+              <span>原图检查与标尺（量距 · 吸管对比度 · 网格）</span>
               <ChevronDown />
             </button>
             {showMeasures && (
               <div className="fold-body">
-                <Measurements analysis={analysis} />
+                <Measurements analysis={analysis} notify={notify} onExpand={onInspect} />
               </div>
             )}
           </div>

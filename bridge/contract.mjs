@@ -378,7 +378,11 @@ function measurements(ms) {
     width: m.width,
     height: m.height,
     colorShare: m.swatches.map((c) => [c.hex, c.share]),
-    boxes: m.boxes.map((b, j) => [j + 1, b.x, b.y, b.w, b.h, b.hex, b.radius, ratioOf(b), b.confidence]),
+    ...(m.boxes.length
+      ? {
+          boxes: m.boxes.map((b, j) => [j + 1, b.x, b.y, b.w, b.h, b.hex, b.radius, ratioOf(b), b.confidence]),
+        }
+      : {}),
   }))
 }
 export function brief({ mode, lens, project = '', palette, amount, note, combine = false, measures }) {
@@ -397,13 +401,13 @@ techniques 真正撑起这件作品的关键手法，按重要性排序。term �
 vocabulary 这次值得记住的设计词。term 中英文；layer 只能是“风格”（流派和风格名，跟 AI 沟通最管用）、“手法”（具体做法）或“原则”（对比、对齐、重复、亲密性、层级、留白、平衡等基础原理）；meaning 一句白话定义；example 它在这张图里的体现。至少包含一个风格词和一个原则词。请注意：如果 vocabulary 里的“手法”词对应了上方 techniques 中的某个手法，请保持完全一致的词条名称，不要把同一个手法拆成两个近似词。
 details 给想深入的人看的专业细节，每项两三句：color 主色、辅色、点缀色的近似 HEX 和各自用途；type 字体特征、可参照的字体、标题和正文的反差；layout 构图结构、对齐方式和留白节奏；shape 形状、圆角、线条、材质和光影的整体倾向；interaction 画面暗示的视线顺序和操作重点，看不出就直说。
 avoid 最容易把这种美感做坏的具体做法，每条一句。
-prompts 让别人能用 AI 做出“这种感觉”。image 给图像生成 AI 的英文提示词，30 至 60 个词，用逗号分隔的短语，写清画面类型、风格流派、构图、主体、配色和情绪，不写 HEX 和参数。ui 给界面或网页生成 AI 的中文提示词，220 字以内：第一句写风格定位和情绪；再用 4 至 6 条编号短句写最关键的做法；然后写不超过 5 个主要色值；最后一句以“避免：”开头。重气质、不重像素，不写具体尺寸。原作的具体题材、品牌和文案用「你的主体」「你的标题」这样的占位代替，方便换到别的项目。${precise ? 'spec 是给前端/Cursor 的工程精修规范与 CSS Design Tokens：先结合下方 measurements（严格剔除作品集展板、手机外壳/灵动岛开孔、字形内部误检洞）归纳真实屏内视口占比与间距节奏、按 R/短边比例区分大面与矮行/胶囊的圆角阶梯、CSS 变量色阶角色（bg/surface/accent/text-muted）、字阶倍率，以及防走样硬约束（含一段可直接粘贴的 :root CSS 变量草案）。' : 'spec 必须是空字符串 ""。'}
+prompts 让别人能用 AI 做出“这种感觉”。image 给图像生成 AI 的英文提示词，30 至 60 个词，用逗号分隔的短语，写清画面类型、风格流派、构图、主体、配色和情绪，不写 HEX 和参数。ui 给界面或网页生成 AI 的中文提示词，220 字以内：第一句写风格定位和情绪；再用 4 至 6 条编号短句写最关键的做法；然后写不超过 5 个主要色值；最后一句以“避免：”开头。重气质、不重像素，不写具体尺寸。原作的具体题材、品牌和文案用「你的主体」「你的标题」这样的占位代替，方便换到别的项目。${precise ? 'spec 是给前端/Cursor 的工程精修规范与 CSS Design Tokens：结合下方 measurements 中的原图尺寸与整图色彩分布（注意剔除作品集展板和设备边框的干扰），归纳真实视口与网格占比、间距节奏、色彩层级角色（bg/surface/border/text/text-muted/accent）与明暗对比关系、字阶倍率与字重反差、形态轮廓与圆角/阴影克制原则，以及防走样硬约束，并附一段可直接粘贴的 :root CSS 变量草案。' : 'spec 必须是空字符串 ""。'}
 practice 一个小练习，让读者在自己的收藏或日常看到的设计里，找到或试用同样的手法。
 steps 如果自己从零做一个类似风格的作品，按什么顺序动手，每步一句。
 caution 推断、看不清或需要实际验证的地方，简短。
 ${deep ? '深入讲解：techniques 3 至 5 项，vocabulary 6 至 10 个，avoid 3 至 4 条，steps 4 至 6 步。details 写得更充分，可以比较画面里不同位置的处理。' : '快速讲解：techniques 2 至 3 项，vocabulary 4 至 6 个，avoid 2 条，steps 3 步。每个字段简洁好读。'}
 ${project.trim() ? 'application 只在这个字段结合 target，逐条说明这些手法具体怎么用到用户的项目：用用户自己的内容替换原作题材，不添加用户没提的功能。其他字段不要写用户的项目。' : 'application 必须是空字符串。没有目标项目，不要编项目方案。'}
-${precise ? 'measurements 是本机对收藏原图的近似量测，尺寸单位是收藏图像素，colorShare 包含展板和外壳。details 只能转成“大约”“接近”这样的相对说法，其他非 spec 字段不要出现像素、半径和区域号；只在 prompts.spec 中输出基于这些量测的比例与 Design Tokens。先目视核对位置再引用，低置信或 null 表示不确定。boxes 依次为候选号、左、上、宽、高、色值、拟合圆弧半径、半径占短边百分比、置信度。' : ''}
+${precise ? 'measurements 是本机对收藏原图的尺寸与整图色彩占比量测（尺寸单位是收藏图像素，colorShare 包含展板和设备外壳，仅供参考）。details 只能转成“大约”“接近”这样的相对说法，其他非 spec 字段不要出现像素、半径和区域号；只在 prompts.spec 中输出基于这些量测的比例规范与 Design Tokens。先目视核对画面内容再引用，不要把展板或设备边框当成界面用色。' : ''}
 ${JSON.stringify({ target: project.trim(), focus: note, colors: palette, measurements: measurements(measures) })}`
 }
 export function adaptBrief({ project, context }) {

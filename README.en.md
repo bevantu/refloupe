@@ -75,11 +75,11 @@ Collect UI/UX and graphic inspirations in Chromium, let AI explain **what works 
 
 ![Layered design vocabulary grouped by style, technique, and principle](docs/images/terms.png)
 
-### 4. Deep Measurements, Multi-Work Fusion & Recording Frames
+### 4. Original Image Inspector & Ruler, Multi-Work Fusion & Recording Frames
 
-Deep analysis adds color distribution, typography references, pitfalls, and approximate corner-radius/pixel measurements in a collapsible section at the bottom of the report. You can also fuse **2–6 saved works** into a single synthesis report.
+Every artwork viewer includes an offline **Image Inspector & Ruler** (`原图检查与标尺`)—also embedded in the collapsible section at the bottom of reports—for interactive distance/proportion measuring (with 1×/2×/3× DPR scaling), pixel eyedropper + WCAG 2.1 contrast checking, draggable guides, layout grids, optional manual corner-arc matching, and color distribution. You can also fuse **2–6 saved works** into a single synthesis report.
 
-![Deep analysis measurements with dashed corner contour overlay and color distribution](docs/images/measure.png)
+![Interactive image inspector with manual ruler, guides, grid overlay, and color distribution](docs/images/measure.png)
 
 <details>
 <summary>More screenshots: Extension popup &amp; screen-recording frame picker</summary>

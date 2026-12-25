@@ -270,7 +270,7 @@ export function FrameCrop({
 
   return (
     <Dialog title="从当前画面裁切或拆屏" close={close} wide busy={busy}>
-      <p className="caption">适合把多屏展板拆成单屏，或裁掉手机壳与浅灰展板，以重新提取精准配色与圆角。</p>
+      <p className="caption">适合把多屏展板拆成单屏，或裁掉手机壳与浅灰展板，以重新提取精准配色与尺寸比例。</p>
       <div className="frame-crop-stage">
         {url ? (
           <SelectionCanvas

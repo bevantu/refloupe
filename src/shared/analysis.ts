@@ -216,7 +216,7 @@ export function measureText(measures?: FrameMeasurements[]) {
     ?.map((m, i) =>
       [
         '### 图 ' + (i + 1) + ' · ' + m.width + ' × ' + m.height + ' px',
-        '整图色块（包含展板）　' +
+        '整图色块（含展板与背景）　' +
           (m.swatches.map((c) => c.hex + ' 约 ' + c.share + '%').join('　') || '无可靠取样'),
         ...(m.boxes.length
           ? [
@@ -243,7 +243,7 @@ export function measureText(measures?: FrameMeasurements[]) {
                   ' |',
               ),
             ]
-          : ['未识别出可靠的平涂区域。']),
+          : []),
       ].join('\n'),
     )
     .join('\n\n')
@@ -264,11 +264,7 @@ export function designText(item: Item, report: Analysis) {
     r.summary,
   ]
   const measured = report.measures?.length
-    ? [
-        '## 原图量测',
-        '尺寸以收藏原图像素计。圆角为可见轮廓的近似圆弧拟合，实际设计参数未知。区域可能包含设备装饰。',
-        measureText(report.measures),
-      ]
+    ? ['## 原图量测', '尺寸以收藏原图像素计，色彩占比包含展板与背景，仅供参考。', measureText(report.measures)]
     : []
   const body = isLesson(r)
     ? [
@@ -375,7 +371,7 @@ export function manualBrief(params: Params, focus: string[] = []) {
       '9. 界面 AI 提示词：中文，220 字以内，先写风格定位，再写 4 至 6 条关键做法、主要色值，最后写“避免：”。原作题材用「你的主体」等占位代替。',
       ...(withSpec
         ? [
-            '10. 精修规范与 Design Tokens：结合可见屏幕比例与圆角阶梯（区分大面与矮行/胶囊的 R/短边比例），给出一份可直接用于 Cursor/CSS 的精修规范和 :root 变量草案（排除展板和设备边框）。',
+            '10. 精修规范与 Design Tokens：结合可见视口比例、留白与间距节奏、色彩层级角色、字阶反差和形态轮廓（排除展板和设备边框），给出一份可直接用于 Cursor/CSS 的精修规范和 :root 变量草案。',
           ]
         : []),
     ].join('\n'),

@@ -250,6 +250,14 @@ test('original-size bounds, radius, image count and optional deep measurements a
   assert.deepEqual(measurements[0].boxes[1].slice(6), [null, null, '高'])
   assert.match(instructions, /Design Tokens/)
   assert.doesNotMatch(brief(params), /measurements 是本机/)
+
+  // Empty boxes (the new default) should omit boxes key cleanly while keeping Design Tokens guidance.
+  const noBoxesFrame = { width: 1440, height: 1050, swatches: [{ hex: '#FF5828', share: 56 }], boxes: [] }
+  assert.ok(validMeasures([noBoxesFrame], 1))
+  const noBoxInstructions = brief(validate({ ...request, measures: [noBoxesFrame] }).params)
+  const parsedNoBox = JSON.parse(noBoxInstructions.split('\n').at(-1))
+  assert.equal(parsedNoBox.measurements[0].boxes, undefined)
+  assert.match(noBoxInstructions, /Design Tokens/)
 })
 
 test('export formats teaching breakdown, precision spec, three prompts and legacy v1/v2 reports cleanly', () => {
@@ -263,6 +271,14 @@ test('export formats teaching breakdown, precision spec, three prompts and legac
   assert.match(text, /140 × 50 .*15 px .*30%/)
   assert.match(text, /## 界面 AI 提示词[\s\S]*## 图像 AI 提示词[\s\S]*## 精修规范与 Design Tokens/)
   assert.doesNotMatch(text, /## 项目提示词/)
+
+  const emptyBoxesReport = {
+    ...report,
+    measures: [{ width: 1440, height: 1050, swatches: [{ hex: '#FF5828', share: 56 }], boxes: [] }],
+  }
+  const emptyBoxesText = designText(item, emptyBoxesReport)
+  assert.match(emptyBoxesText, /1440 × 1050 px/)
+  assert.doesNotMatch(emptyBoxesText, /未识别出可靠的平涂区域/)
 
   const customResult = compileReport(response(), { project })
   const customText = designText(item, { ...report, project, result: customResult })

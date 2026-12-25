@@ -97,7 +97,7 @@ for await (const chunk of process.stdin) {
     req.project === '' &&
     (!req.precise
       ? req.measures === undefined
-      : req.measures?.[0]?.boxes.length >= 2 &&
+      : req.measures?.[0]?.swatches.length >= 2 &&
         req.measures[0].width === 1440 &&
         req.measures[0].height === 1050)
   ) {
@@ -110,7 +110,7 @@ for await (const chunk of process.stdin) {
     const prompts = {
       ...sample.prompts,
       spec: req.precise
-        ? ':root {\n  --bg-accent: #FF5828;\n  --ink-primary: #11120F;\n  --ink-on-dark: #F5F0DF;\n}\n/* 主按钮圆角保持高度 50%，大背景保持直边 */'
+        ? ':root {\n  --bg-accent: #FF5828;\n  --ink-primary: #11120F;\n  --ink-on-dark: #F5F0DF;\n}\n/* 保留单一高饱和底色与简洁平涂对比 */'
         : '',
     }
     process.stdout.write(
