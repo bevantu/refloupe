@@ -11,7 +11,7 @@ function mount(website: Site) {
   const root = host.attachShadow({ mode: 'closed' })
   root.innerHTML = `<style>
  *{box-sizing:border-box}.bar{display:inline-flex;align-items:center;gap:4px}
- button{display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid #ffffff42;background:#242522ee;color:white;padding:0 13px;height:37px;white-space:nowrap;border-radius:20px;font:550 13px/1.3 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;box-shadow:0 3px 12px #17171332;cursor:pointer;backdrop-filter:blur(12px);transition:background .15s}
+ button{display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid #ffffff42;background:#242522ee;color:white;padding:0 13px;height:37px;white-space:nowrap;border-radius:20px;font:550 13px/1.3 -apple-system,BlinkMacSystemFont,'PingFang SC','Segoe UI','Microsoft YaHei',sans-serif;box-shadow:0 3px 12px #17171332;cursor:pointer;backdrop-filter:blur(12px);transition:background .15s}
  button.plus{width:37px;padding:0}
  button:hover{background:#eb4c27}button:focus-visible{outline:3px solid #ff9c85}button:disabled{cursor:progress}
  button.saved{background:#14694d}button.error{background:#903f23}

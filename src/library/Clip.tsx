@@ -6,7 +6,7 @@ import { maxShots, readable } from '../shared/model.ts'
 export const isClip = (file: File) => file.type.startsWith('video/') || /\.(mp4|webm|mov|m4v)$/i.test(file.name)
 export type Still = File & { timeMs: number }
 export const stampTime = (ms: number) => (ms / 1000).toFixed(2) + ' 秒'
-const unsupported = 'Chrome 无法读取这段录屏。请试试 MP4 或 WebM，也可以直接添加截图。'
+const unsupported = '当前浏览器无法读取这段录屏。请试试 MP4 或 WebM，也可以直接添加截图。'
 
 async function capture(video: HTMLVideoElement, name: string): Promise<Still> {
   const timeMs = Math.round(video.currentTime * 1000)

@@ -1,16 +1,25 @@
-import { test } from 'node:test'
+import { beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
+import childProcess from 'node:child_process'
 import { mkdtemp, writeFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { reportedModel, subscriptionCatalog } from '../bridge/subscription.mjs'
 
+// Use a real native executable on Windows and POSIX, without a shell or shebang.
+beforeEach((t) => {
+  const { spawn } = childProcess
+  t.mock.method(childProcess, 'spawn', (bin, args, options) =>
+    spawn(bin, bin === process.execPath ? [join(options.cwd, 'test-codex.cjs'), ...args] : args, options),
+  )
+})
+
 // This local stand-in has no access to any Codex process and makes no network calls.
 async function fakeCLI(t, mode = 'normal') {
-  const dir = await mkdtemp(join(tmpdir(), 'lens-catalog-'))
+  const dir = await mkdtemp(join(tmpdir(), 'lens-catalog 空格 & '))
   t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 2 }))
-  const path = join(dir, 'test-codex')
-  const runner = `#!/usr/bin/env node
+  const path = join(dir, 'test-codex.cjs')
+  const runner = `
 const assert=require('node:assert/strict')
 const mode=${JSON.stringify(mode)}
 assert.equal(process.argv[2],'app-server')
@@ -53,8 +62,8 @@ cli.on('line',line=>{
  } else process.exit(1)
 })
 `
-  await writeFile(path, runner, { mode: 0o700 })
-  return (signal) => subscriptionCatalog(path, dir, signal)
+  await writeFile(path, runner)
+  return (signal) => subscriptionCatalog(process.execPath, dir, signal)
 }
 
 test('subscription discovers image input and exact per-model reasoning choices, without account identifiers', async (t) => {
@@ -85,7 +94,7 @@ test('subscription refuses API-only logins and hides server errors, malformed re
     const bad = await fakeCLI(t, mode)
     await assert.rejects(bad(), (e) => /无法获取/.test(e.message) && !e.message.includes('private'))
   }
-  await assert.rejects(subscriptionCatalog('/nonexistent/lens/bin', tmpdir()), /无法获取/)
+  await assert.rejects(subscriptionCatalog(join(tmpdir(), 'lens-missing', 'codex.exe'), tmpdir()), /无法获取/)
 })
 
 test('subscription can be cancelled before and after launch', async (t) => {

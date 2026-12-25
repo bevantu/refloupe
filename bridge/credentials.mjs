@@ -2,6 +2,7 @@ import childProcess from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { HOST } from './identity.mjs'
 import { endpoint } from './models.mjs'
+import { windowsCredential } from './windows-credentials.mjs'
 
 const service = HOST + '.api'
 const notFound = 44 // errSecItemNotFound (-25300) as an 8-bit process exit code
@@ -51,6 +52,7 @@ async function security(args, input) {
 export async function saveKey(provider, baseUrl = '', key) {
   const account = identity(provider, baseUrl)
   if (!validApiKey(key)) throw Error('密钥应为 1 至 1800 个可见英文字符，不能含空格或换行。')
+  if (process.platform === 'win32') return windowsCredential('save', account, key)
   // The CLI only receives "-i" in argv. Hex on a private pipe keeps even
   // punctuation in custom keys from being parsed as interactive commands.
   const hex = Buffer.from(key, 'ascii').toString('hex')
@@ -59,12 +61,16 @@ export async function saveKey(provider, baseUrl = '', key) {
 
 export async function loadKey(provider, baseUrl = '') {
   const account = identity(provider, baseUrl)
-  const key = await security(['find-generic-password', '-s', service, '-a', account, '-w'])
+  const key =
+    process.platform === 'win32'
+      ? await windowsCredential('load', account)
+      : await security(['find-generic-password', '-s', service, '-a', account, '-w'])
   if (key && !validApiKey(key)) throw Error('已保存的 API 密钥无效，请重新设置。')
   return key
 }
 
 export async function removeKey(provider, baseUrl = '') {
   const account = identity(provider, baseUrl)
+  if (process.platform === 'win32') return windowsCredential('remove', account)
   await security(['delete-generic-password', '-s', service, '-a', account])
 }

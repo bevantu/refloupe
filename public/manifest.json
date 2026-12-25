@@ -1,6 +1,6 @@
 {
   "name": "Refloupe · 设计灵感库",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "一键收藏五大设计网站的作品，也可在其他网页框选截图。在本机整理、提取配色，可用 ChatGPT 订阅或 API 分析设计，提取可复用的提示词。",
   "manifest_version": 3,
   "minimum_chrome_version": "120",

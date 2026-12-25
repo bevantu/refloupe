@@ -45,6 +45,7 @@ import { layerHints, layers } from '../../bridge/contract.mjs'
 import { prepare } from '../shared/image.ts'
 import { glossary, masteredKey, type Example } from '../shared/words.ts'
 import { home } from '../shared/sites.ts'
+import { isMac } from '../shared/platform.ts'
 import { Brand, Confirm, Dialog, External, go, Loader, fmt, ThemeToggle, useShot } from './common.tsx'
 import { FolderForm } from './Import.tsx'
 import type { ResolvedTheme } from '../shared/theme.ts'
@@ -715,7 +716,7 @@ export function Gallery({
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (document.querySelector('dialog[open]')) return
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && !e.shiftKey && !e.altKey) {
         e.preventDefault()
         query.current?.focus()
       }
@@ -831,7 +832,7 @@ export function Gallery({
                   <X />
                 </button>
               ) : (
-                <kbd>⌘ K</kbd>
+                <kbd>{isMac ? '⌘ K' : 'Ctrl K'}</kbd>
               )}
             </label>
           )}

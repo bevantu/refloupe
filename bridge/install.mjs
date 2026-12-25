@@ -4,13 +4,16 @@ import { homedir } from 'node:os'
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { EXTENSION_ID, HOST } from './identity.mjs'
+import { installWindows } from './windows-install.mjs'
 const source = dirname(fileURLToPath(import.meta.url))
-const files = [
+export const files = [
   'host.mjs',
   'contract.mjs',
   'models.mjs',
   'api.mjs',
   'credentials.mjs',
+  'windows-credentials.mjs',
+  'codex.mjs',
   'subscription.mjs',
   'identity.mjs',
 ]
@@ -102,7 +105,7 @@ export async function installAll({
   }
   return targets
 }
-if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+async function main() {
   const args = process.argv.slice(2)
   const remove = args.includes('--remove')
   let explicit = ''
@@ -116,12 +119,23 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
       if (!explicit) throw Error('请提供 --browser 的目录名称。')
     }
   }
-  if (process.platform !== 'darwin') throw Error('此安装包仅适用于 macOS。')
+  if (!['darwin', 'win32'].includes(process.platform)) throw Error('分析助手支持 Windows 和 macOS。')
+  if (process.platform === 'win32' && explicit) throw Error('Windows 会自动配置浏览器，无需指定目录。')
   if (!remove && parseInt(process.versions.node) < 22) throw Error('需要 Node.js 22 或更新版本。')
-  const targets = await installAll({ browsers: explicit ? [explicit] : undefined, remove })
+  const targets =
+    process.platform === 'win32'
+      ? await installWindows({ source, files, remove })
+      : await installAll({ browsers: explicit ? [explicit] : undefined, remove })
   console.log(
     remove
       ? '已移除本机配套程序（' + targets.join('、') + '），灵感库保持不变。'
       : 'Refloupe 本机配套程序已就绪（' + targets.join('、') + '）。请在灵感库的「设置」里连接大模型。',
   )
+}
+
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
+  main().catch((error) => {
+    console.error(error.message)
+    process.exitCode = 1
+  })
 }

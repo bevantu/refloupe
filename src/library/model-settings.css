@@ -218,6 +218,9 @@
 .bridge-guide p {
   margin-bottom: 10px;
 }
+.bridge-guide p span {
+  white-space: nowrap;
+}
 .engine-line,
 .engine-receipt {
   margin: 16px 0 13px;

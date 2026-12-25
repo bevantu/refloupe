@@ -1,7 +1,6 @@
-import { spawn } from 'node:child_process'
-import { access, readFile, writeFile, rm, mkdtemp } from 'node:fs/promises'
+import { readFile, writeFile, rm, mkdtemp } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, isAbsolute } from 'node:path'
+import { join } from 'node:path'
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { EXTENSION_ID } from './identity.mjs'
@@ -23,13 +22,8 @@ import { connection, catalogOf, engineOf, verifySelection } from './models.mjs'
 import { apiCatalog, apiAnalyze, customModel } from './api.mjs'
 import { loadKey, saveKey, removeKey, validApiKey } from './credentials.mjs'
 import { subscriptionCatalog, reportedModel } from './subscription.mjs'
+import { findCodex, runCodex } from './codex.mjs'
 
-const candidates = [
-  '/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex',
-  '/Applications/Codex.app/Contents/Resources/codex',
-  '/opt/homebrew/bin/codex',
-  '/usr/local/bin/codex',
-]
 const maxBytes = 24 * 1024 * 1024
 const validImage = (img) =>
   typeof img === 'string' &&
@@ -155,89 +149,6 @@ export function validate(x) {
     },
   }
 }
-const stop = (child) => {
-  if (child && child.exitCode === null) child.kill('SIGKILL')
-}
-function run(bin, args, cwd, input = '', timeout = 9000, signal) {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) return reject(Error('已取消分析。'))
-    const env = {}
-    for (const k of [
-      'PATH',
-      'HOME',
-      'LANG',
-      'USER',
-      'LOGNAME',
-      'TMPDIR',
-      'HTTPS_PROXY',
-      'HTTP_PROXY',
-      'ALL_PROXY',
-      'NO_PROXY',
-      'https_proxy',
-      'http_proxy',
-      'all_proxy',
-      'no_proxy',
-      'CODEX_HOME',
-      'SSL_CERT_FILE',
-      'NODE_EXTRA_CA_CERTS',
-    ])
-      if (process.env[k]) env[k] = process.env[k]
-    const child = spawn(bin, args, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'], shell: false })
-    const abort = () => stop(child)
-    signal?.addEventListener('abort', abort, { once: true })
-    let output = '',
-      header = '',
-      timedOut = false
-    const timer = setTimeout(() => {
-      timedOut = true
-      stop(child)
-    }, timeout)
-    const collect = (data) => {
-      if (header.length < 4500) header = (header + data.toString('utf8')).slice(0, 4500)
-      output = (output + data.toString('utf8')).slice(-32000)
-    }
-    child.stdout.on('data', collect)
-    child.stderr.on('data', collect)
-    child.stdin.on('error', () => {})
-    child.stdin.end(input)
-    child.on('error', () => reject(Error('无法启动 Codex，请检查本机安装。')))
-    child.on('close', (code) => {
-      clearTimeout(timer)
-      signal?.removeEventListener('abort', abort)
-      if (timedOut) reject(Error('分析超时，请尝试快速模式或减少图片数量。'))
-      else if (signal?.aborted) reject(Error('已取消分析。'))
-      else resolve({ code, output, header })
-    })
-  })
-}
-async function findCodex(cwd, signal) {
-  const custom = process.env.REFLOUPE_CODEX
-  let found = false
-  for (const bin of custom ? [custom] : candidates) {
-    if (!isAbsolute(bin)) continue
-    try {
-      await access(bin, 1)
-    } catch {
-      continue
-    }
-    found = true
-    const status = await run(bin, ['login', 'status'], cwd, '', 8000, signal)
-    if (status.code !== 0 || !/logged in using chatgpt/i.test(status.output)) continue
-    const help = await run(bin, ['exec', '--help'], cwd, '', 8000, signal)
-    if (
-      !['--output-schema', '--no-subagents', '--ignore-user-config', '--ephemeral'].every((s) =>
-        help.output.includes(s),
-      )
-    )
-      continue
-    return bin
-  }
-  throw Error(
-    found
-      ? '请打开新版 Codex 并用 ChatGPT 登录，然后重新检测。'
-      : '未找到 Codex，请安装新版 ChatGPT 或 Codex。',
-  )
-}
 async function invokeModel({
   bin,
   cwd,
@@ -300,7 +211,7 @@ async function invokeModel({
     args.push('--image', path)
   }
   args.push('-')
-  const result = await run(bin, args, cwd, prompt, timeout, signal)
+  const result = await runCodex(bin, args, cwd, prompt, timeout, signal)
   if (result.code !== 0) {
     if (/usage limit|rate limit|quota|429 |credits exhausted/i.test(result.output))
       throw Error('当前账号的用量受限，请在 ChatGPT 查看额度后再试。')
@@ -396,7 +307,7 @@ export async function processRequest(data, signal) {
     })
     return completeRequest(raw, params, selection, actualModel)
   } finally {
-    await rm(cwd, { recursive: true, force: true })
+    await rm(cwd, { recursive: true, force: true, maxRetries: 3 })
   }
 }
 export function frame(value) {

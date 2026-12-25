@@ -1,33 +1,57 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
-import { join } from 'node:path'
+import { access, mkdtemp, readFile, rm } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { execFileSync } from 'node:child_process'
 import { strict as assert } from 'node:assert'
 import { createHash } from 'node:crypto'
 
 const { version } = JSON.parse(await readFile('package.json', 'utf8'))
-const name = 'Refloupe-' + version + '-macOS'
-const archive = 'release/' + name + '.zip'
+const platform = process.argv.includes('--windows') || process.platform === 'win32' ? 'Windows' : 'macOS'
+const name = 'Refloupe-' + version + '-' + platform
+const archive = resolve('release', name + '.zip')
 const digest = createHash('sha256')
   .update(await readFile(archive))
   .digest('hex')
 assert.equal(digest, (await readFile(archive + '.sha256', 'utf8')).trim().split(' ')[0])
 const dir = await mkdtemp(join(tmpdir(), 'Refloupe 集成测试 '))
 try {
-  execFileSync('/usr/bin/ditto', ['-x', '-k', '--norsrc', archive, dir])
+  if (process.platform === 'darwin') {
+    execFileSync('/usr/bin/ditto', ['-x', '-k', '--norsrc', archive, dir])
+  } else if (process.platform === 'win32') {
+    const ps = join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+    execFileSync(
+      ps,
+      [
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        'Expand-Archive -LiteralPath $env:ZIP_SOURCE -DestinationPath $env:ZIP_DEST -ErrorAction Stop',
+      ],
+      { env: { ...process.env, ZIP_SOURCE: archive, ZIP_DEST: dir } },
+    )
+  } else {
+    execFileSync('unzip', ['-q', archive, '-d', dir])
+  }
   const bundle = join(dir, name)
+  for (const action of ['安装', '移除']) {
+    const file = join(bundle, 'bridge', action + '分析助手')
+    await access(file + (platform === 'Windows' ? '.cmd' : '.command'), platform === 'Windows' ? 0 : 1)
+  }
   const env = { ...process.env, REFLOUPE_BUNDLE: bundle }
   for (const file of [
     'browser',
     'popup',
     'retry',
     'models',
-    'clip',
+    'installed',
+    'theme',
+    'windows-ui',
+    ...(process.argv.includes('--no-clip') ? [] : ['clip']),
     ...(process.argv.includes('--native') ? ['preview'] : []),
   ]) {
     execFileSync(process.execPath, ['tests/' + file + '.mjs'], { env, stdio: 'inherit' })
   }
-  console.log('安装包测试通过', digest)
+  console.log(name, '安装包测试通过', digest)
 } finally {
-  await rm(dir, { recursive: true, force: true })
+  await rm(dir, { recursive: true, force: true, maxRetries: 3 })
 }

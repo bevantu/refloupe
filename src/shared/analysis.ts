@@ -27,6 +27,7 @@ import type {
 } from './model.ts'
 import { forAnalysis, measureFrame } from './image.ts'
 import { shot } from './db.ts'
+import { installer } from './platform.ts'
 
 const host = 'studio.refloupe.codex'
 type Response = {
@@ -81,7 +82,11 @@ export function request(payload: object, signal?: AbortSignal) {
 export async function status(signal?: AbortSignal) {
   const res = await request({ type: 'status' }, signal)
   if (res.languageVersion !== 3 || res.settingsVersion !== 1)
-    throw Error('分析助手需要升级。请运行新版安装包里的「安装分析助手.command」，再重新检测。')
+    throw Error(
+      installer
+        ? `分析助手需要升级。请运行新版安装包里的「${installer}」，再重新检测。`
+        : '分析助手需要升级。请安装最新版后重新检测。',
+    )
 }
 export type Input = { id: string; name: string; focus?: string }
 export async function analyze(

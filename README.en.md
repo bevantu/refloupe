@@ -7,12 +7,12 @@
 **Your Local-First Design Reference Library & AI Design Tutor**
 Collect UI/UX and graphic inspirations in Chromium, let AI explain **what works and why right on the artwork**, and turn great taste into **ready-to-use prompts**.
 
-[![Version](https://img.shields.io/badge/version-v0.4.0-ef522e?style=flat-square)](https://github.com/bevantu/refloupe/releases/latest)
+[![Version](https://img.shields.io/badge/version-v0.5.0-ef522e?style=flat-square)](https://github.com/bevantu/refloupe/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1c1917?style=flat-square)](LICENSE)
 [![Browser](https://img.shields.io/badge/browser-Chrome%20%7C%20Arc%20%7C%20Brave%20%7C%20Edge-44403c?style=flat-square)](#quick-start)
-[![Bridge](https://img.shields.io/badge/AI%20Bridge-macOS%20·%20Node%2022+-78716c?style=flat-square)](#connect-ai)
+[![Bridge](https://img.shields.io/badge/AI%20Bridge-Windows%20%7C%20macOS%20·%20Node%2022+-78716c?style=flat-square)](#connect-ai)
 
-[Download macOS Release](https://github.com/bevantu/refloupe/releases/latest) · [Quick Start](#quick-start) · [中文文档](README.md) · [Contributing](CONTRIBUTING.md) · [MIT License](LICENSE)
+[Download for Windows or macOS](https://github.com/bevantu/refloupe/releases/latest) · [Quick Start](#quick-start) · [中文文档](README.md) · [Contributing](CONTRIBUTING.md) · [MIT License](LICENSE)
 
 <br />
 
@@ -25,7 +25,7 @@ Collect UI/UX and graphic inspirations in Chromium, let AI explain **what works 
 > **Language & Platform Scope**
 > - **Extension UI & Prompts**: Currently in **Chinese (`zh-CN`)** with bilingual design terminology. PRs for i18n / English UI are very welcome!
 > - **Local Library & Capture**: Works on Chromium-based browsers across platforms.
-> - **One-Click AI Bridge (`bridge/`)**: Currently supports **macOS + Node.js 22+** (auto-registers Native Messaging for Chrome, Arc, Brave, Edge, and Vivaldi, storing API keys in macOS Keychain). Windows / Linux bridge PRs are welcome.
+> - **One-click analysis** runs on Windows and macOS with Node.js 22 or later. On Windows, use Chrome or Edge and install the helper under the same Windows account you use for browsing.
 
 ## What Can Refloupe Do?
 
@@ -103,21 +103,21 @@ Every artwork viewer includes an offline **Image Inspector & Ruler** (`原图检
 
 ## Quick Start (Try Offline in 30 Seconds)
 
-1. Download the [latest macOS release zip](https://github.com/bevantu/refloupe/releases/latest) (or build locally with `npm ci && npm run build`).
-2. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the `extension/` folder.
+1. Download the [Windows or macOS zip](https://github.com/bevantu/refloupe/releases/latest) and extract the entire archive to a permanent folder.
+2. Open `chrome://extensions` or `edge://extensions`, enable **Developer mode**, click **Load unpacked**, and select the `extension/` folder.
 3. Open Refloupe, click **练习作品** (Practice Works) → **Orbit · 黑胶唱片** → **加入收藏并打开**. Explore interactive highlights, breakdowns, and prompts completely offline with zero AI quota spent.
 
 <a id="connect-ai"></a>
 
-## Connect Your AI Model (macOS Bridge)
+## Connect Your AI Model on Windows or macOS
 
-1. Ensure **Node.js 22+** is installed, then inspect and run `bridge/安装分析助手.command` (or run `node bridge/install.mjs` in Terminal if macOS Gatekeeper blocks unsigned `.command` files; use `--browser "<Folder>"` for a custom Chromium profile).
+1. Install [Node.js 22 or later](https://nodejs.org/). In the extracted `bridge` folder, run `安装分析助手.cmd` on Windows or `安装分析助手.command` on macOS.
 2. Open **设置 → 大模型设置** in the extension to connect a provider. Quick and Deep modes can use separate models and reasoning efforts:
 
 | Provider | How It Connects |
 | --- | --- |
-| **ChatGPT Subscription** | Reuses your local Codex CLI ChatGPT login — no API key needed, uses your [Codex allowance](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan). |
-| **Official APIs** | **OpenAI**, **Google Gemini**, or **DeepSeek** — API keys are verified and stored in macOS Keychain. |
+| **ChatGPT Subscription** | Sign in to Codex with ChatGPT on the same computer. Windows users need a native Windows login, even if already signed in through WSL. Analysis uses your [Codex allowance](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan). |
+| **Official APIs** | **OpenAI**, **Google Gemini**, or **DeepSeek** with your own API key. |
 | **Custom OpenAI-Compatible API** | Any trusted endpoint (or passwordless `localhost` server) supporting vision + chat completions. |
 
 ![Model settings for Quick and Deep analysis](docs/images/models.png)
@@ -126,8 +126,8 @@ Every artwork viewer includes an offline **Image Inspector & Ruler** (`原图检
 
 ## Privacy & Local-First Design
 
-- **Local storage & backups**: All artworks, notes, reports, and vocabulary progress stay inside your Chrome profile with no cloud sync. Export unencrypted `.json` / `.refloupe` backups anytime.
-- **Keychain isolation**: API keys live in macOS Keychain and are never included in backups.
+- **Local storage & backups**: All artworks, notes, reports, and vocabulary progress stay inside your browser profile with no cloud sync. Export unencrypted `.json` / `.refloupe` backups anytime.
+- **API keys** are encrypted for the current Windows user or stored in macOS Keychain. Backups exclude keys. Disconnecting or uninstalling the helper preserves keys. To delete them, use **移除密钥** in model settings first.
 - **Explicit AI submission**: Only selected frames, timestamps, sampled colors, and your prompt notes are sent when you click Analyze (local measurements are off by default; titles, authors, URLs, and personal notes are not sent). Mask sensitive text in screenshots before analyzing.
 
 See [SECURITY.md](SECURITY.md) for security reporting.
@@ -151,7 +151,7 @@ npm run verify
 - `npm run test:clip` — Tests recording frame extraction (requires FFmpeg + VP9).
 - `npm run test:sites` — Smoke-tests live showcase capture on the 5 supported sites (no AI calls).
 - `npm run test:ai` / `node tests/vision.mjs --deep` — Runs real quick/deep analysis via local Codex login (uses Codex quota).
-- `npm run release` & `npm run test:bundle -- --native` — Builds the macOS release zip + SHA-256 and verifies the unpacked bundle.
+- `npm run release` & `npm run test:bundle -- --native` — Builds both Windows and macOS archives with SHA-256 checksums and verifies the local platform’s unpacked bundle.
 - `public/manifest.json` includes an RSA **public** `key` to pin the unpacked extension ID so it matches `bridge/identity.mjs`. If you fork and publish to the Chrome Web Store, remove `"key"` and update `EXTENSION_ID` in `bridge/identity.mjs`.
 
 </details>
@@ -159,7 +159,7 @@ npm run verify
 ### Roadmap
 
 - **English / Multi-language UI (i18n)**: Internationalize the extension interface, sample library, and generated breakdown/prompt language.
-- **Windows & Linux Native Bridge**: Cross-platform Native Messaging installer and OS credential storage beyond macOS Keychain.
+- **Linux support** for the local assistant and credential storage.
 - **More Design Sources & Curated Taste**: Expand hover-capture adapters cleanly and refine typography/layout rubrics with practicing designers.
 
 ---

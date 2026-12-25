@@ -14,6 +14,7 @@ import { loadKey, removeKey, saveKey, validApiKey } from '../bridge/credentials.
 const service = HOST + '.api'
 const base = 'https://catalog.example:8443/team/v1'
 const token = () => randomBytes(32).toString('base64url')
+const keychainTest = (name, fn) => test(name, { skip: process.platform === 'win32' }, fn)
 
 // Simulate the security tool in memory. No real account or login keychain
 // is ever used. Check the arguments separately from the data on stdin.
@@ -63,7 +64,7 @@ function fakeKeychain(t, errorCode) {
   return { log, store }
 }
 
-test('Keychain saves, replaces and deletes only scoped entries, never passing keys in argv', async (t) => {
+keychainTest('Keychain saves, replaces and deletes scoped entries without keys in argv', async (t) => {
   const { log } = fakeKeychain(t)
   const first = token() + '!"$()*+,;=\\'
   const max = 'x'.repeat(1800)
@@ -84,7 +85,7 @@ test('Keychain saves, replaces and deletes only scoped entries, never passing ke
   }
 })
 
-test('Custom keys stay bound to scheme, host, port and case-sensitive path', async (t) => {
+keychainTest('Custom keys stay bound to scheme, host, port and case-sensitive path', async (t) => {
   const { log } = fakeKeychain(t)
   const key = token()
   await saveKey('custom', base, key)
@@ -128,7 +129,7 @@ test('Invalid keys, service names and destinations are rejected before spawning'
   assert.equal(log.length, 0)
 })
 
-test('Keychain failures are distinct from missing keys and contain no underlying output', async (t) => {
+keychainTest('Keychain failures are distinct from missing keys and contain no underlying output', async (t) => {
   const key = token()
   fakeKeychain(t, 1)
   const safe = (err) =>

@@ -28,7 +28,7 @@ body:
     id: version
     attributes:
       label: Refloupe 版本
-      placeholder: 例如 0.4.0
+      placeholder: 例如 0.5.0
     validations:
       required: true
   - type: input
@@ -36,7 +36,7 @@ body:
     attributes:
       label: 运行环境
       description: 操作系统、浏览器版本、Node.js 版本（如使用一键分析）
-      placeholder: 例如 macOS 15 / Chrome 132 / Node 22.18
+      placeholder: 例如 Windows 11 / Edge 132 / Node 22.18
     validations:
       required: true
   - type: textarea

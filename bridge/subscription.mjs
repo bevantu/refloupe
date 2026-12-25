@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process'
+import { startCodex } from './codex.mjs'
 import { isAbsolute } from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
 
@@ -83,30 +83,8 @@ export async function subscriptionCatalog(bin, cwd, signal) {
     'multi_agent',
   ])
     args.push('--disable', feature)
-  const env = {}
-  for (const key of [
-    'HOME',
-    'CODEX_HOME',
-    'LANG',
-    'PATH',
-    'USER',
-    'LOGNAME',
-    'TMPDIR',
-    'HTTPS_PROXY',
-    'HTTP_PROXY',
-    'ALL_PROXY',
-    'NO_PROXY',
-    'https_proxy',
-    'http_proxy',
-    'all_proxy',
-    'no_proxy',
-    'SSL_CERT_FILE',
-    'NODE_EXTRA_CA_CERTS',
-  ]) {
-    if (process.env[key]) env[key] = process.env[key]
-  }
   return new Promise((resolve, reject) => {
-    const child = spawn(bin, args, { cwd, env, shell: false, stdio: ['pipe', 'pipe', 'ignore'] })
+    const child = startCodex(bin, args, cwd, 'ignore')
     let closed = false,
       id = 0,
       buffer = '',
@@ -193,7 +171,7 @@ export async function subscriptionCatalog(bin, cwd, signal) {
       }
     })
     send('initialize', {
-      clientInfo: { name: 'refloupe', title: 'Refloupe', version: '0.4.0' },
+      clientInfo: { name: 'refloupe', title: 'Refloupe', version: '0.5.0' },
       capabilities: { experimentalApi: false },
     })
   })

@@ -25,8 +25,12 @@ jobs:
       - run: npm run build
 
   browser-e2e:
-    name: macOS Browser E2E & Release Check
-    runs-on: macos-latest
+    name: ${{ matrix.os }} browser and release checks
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,7 +38,17 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - if: runner.os == 'Windows'
+        run: npm test
       - run: npx playwright install chromium
-      - run: npm run test:browser
       - run: npm run release
+      - run: npm run test:bundle -- --no-clip
+      - name: Keep the tested package and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: Refloupe-${{ runner.os }}
+          path: |
+            release/Refloupe-*-${{ runner.os }}.zip
+            release/Refloupe-*-${{ runner.os }}.zip.sha256
+          if-no-files-found: error
+          retention-days: 7

@@ -39,6 +39,8 @@ body {
     14px/1.5 -apple-system,
     BlinkMacSystemFont,
     'PingFang SC',
+    'Segoe UI',
+    'Microsoft YaHei',
     sans-serif;
   background: var(--bg);
   color: var(--fg);

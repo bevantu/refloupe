@@ -22,10 +22,16 @@ import {
 } from '../../bridge/models.mjs'
 import { activeRoute, addService, connect, disconnect, persist } from '../shared/preferences.ts'
 import { type Mode, readable } from '../shared/model.ts'
+import { installer, isMac, isWindows, uninstaller } from '../shared/platform.ts'
 import { External, Loader } from './common.tsx'
 
 export type ModelProps = { prefs: Preferences; update: (next: Preferences) => void }
 const names = Object.keys(providers) as Provider[]
+const keyInfo = isWindows
+  ? '密钥由当前 Windows 账户加密保存。'
+  : isMac
+    ? '密钥存入 Mac 钥匙串。'
+    : '密钥保存在本机。'
 const sites: Partial<Record<Provider, string>> = {
   openai: 'https://platform.openai.com/api-keys',
   gemini: 'https://aistudio.google.com/apikey',
@@ -226,12 +232,12 @@ export function ModelSettings({
       show(false)
       say(
         erase
-          ? '已移除这项连接及其钥匙串密钥。'
+          ? '已移除这项连接和保存在本机的密钥。'
           : subscription
             ? '已断开插件连接，本机登录保持不变。'
             : saved?.anonymous
               ? '已断开本机服务。'
-              : '已断开，保留了钥匙串中的密钥。',
+              : '已断开，密钥仍保存在本机。',
       )
     } catch (e) {
       error(readable(e))
@@ -364,7 +370,7 @@ export function ModelSettings({
               </button>
             </div>
             <div className="service-note">
-              <span>密钥存入 Mac 钥匙串。API 单独计费。</span>
+              <span>{keyInfo}API 单独计费。</span>
               {sites[provider] && <External href={sites[provider]!}>获取密钥</External>}
             </div>
           </>
@@ -388,7 +394,13 @@ export function ModelSettings({
                 断开
               </button>
               {!subscription && !saved.anonymous && (
-                <button className="plain small" onClick={() => confirmForget(true)}>
+                <button
+                  className="plain small"
+                  onClick={() => {
+                    clear()
+                    confirmForget(true)
+                  }}
+                >
                   移除密钥
                 </button>
               )}
@@ -400,7 +412,7 @@ export function ModelSettings({
         {saved?.baseUrl && <p className="service-host">已保存的服务　{saved.baseUrl}</p>}
         {forget && (
           <div className="confirm-key">
-            同时从 Mac 钥匙串移除 {saved?.baseUrl || providers[provider]}{' '}
+            同时从{isMac ? ' Mac 钥匙串' : '本机'}移除 {saved?.baseUrl || providers[provider]}{' '}
             的密钥？其他使用此连接的浏览器也需要重新填写。
             <div className="row-gap">
               <button className="btn small" onClick={() => confirmForget(false)}>
@@ -441,19 +453,30 @@ export function ModelSettings({
             </div>
           </div>
         )}
-        {(!current || problem) && (
-          <details className="bridge-guide" open={!current}>
-            <summary>
-              <CircleHelp />
-              如何连接分析助手
-            </summary>
-            <p>
-              在 Mac 上运行新版安装包里的「安装分析助手.command」。使用订阅时，还需在 Codex 登录 ChatGPT。使用
-              API 时，只需助手和对应服务的密钥。
-            </p>
-            <External href="https://github.com/bevantu/refloupe/releases/latest">下载安装包</External>
-          </details>
-        )}
+        <details className="bridge-guide" open={!current || !!problem}>
+          <summary>
+            <CircleHelp />
+            如何连接分析助手
+          </summary>
+          {installer ? (
+            <>
+              <p>
+                安装 Node.js 22 或更新版本。解压{isWindows ? ' Windows ' : ' macOS '}
+                安装包，打开 bridge 文件夹，双击<span>「{installer}」</span>。
+                {subscription &&
+                  (isWindows
+                    ? '请在 Windows 本机的新版 Codex 中登录 ChatGPT。'
+                    : '使用订阅时，还需在 Codex 登录 ChatGPT。')}
+              </p>
+              <p>
+                卸载助手可运行同一文件夹里的<span>「{uninstaller}」</span>。收藏和密钥都会保留。
+              </p>
+              <External href="https://github.com/bevantu/refloupe/releases/latest">下载安装包</External>
+            </>
+          ) : (
+            <p>分析助手目前支持 Windows 和 macOS。你也可以在作品页复制分析要求，附上图片发给自己的 AI。</p>
+          )}
+        </details>
       </fieldset>
     </div>
   )
