@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import childProcess from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { EventEmitter } from 'node:events'
-import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import fs, { copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
@@ -133,7 +133,10 @@ test('Windows preserves the last complete key when a save fails or multiple host
   const dir = await isolate(t)
   const state = fakePowerShell(t)
   const keys = Array.from({ length: 8 }, token)
-  await Promise.all(keys.map((key) => saveKey('gemini', '', key)))
+  for (let round = 0; round < 5; round++) {
+    await Promise.all(keys.map((key) => saveKey('gemini', '', key)))
+    assert.ok(keys.includes(await loadKey('gemini')))
+  }
   const saved = await loadKey('gemini')
   assert.ok(keys.includes(saved))
   const [file] = await readdir(dir)
@@ -163,6 +166,29 @@ test('Windows preserves the last complete key when a save fails or multiple host
   await assert.rejects(saveKey('gemini', '', next), /Windows/)
   assert.deepEqual(await readdir(dir), [file])
   await assert.rejects(removeKey('gemini'), /Windows/)
+})
+
+test('Windows retries a locked destination and keeps the previous key if it stays locked', async (t) => {
+  const dir = await isolate(t)
+  fakePowerShell(t)
+  await saveKey('openai', '', token())
+  const [file] = await readdir(dir)
+  const original = fs.rename
+  const locks = ['EPERM', 'EBUSY', 'EACCES']
+  let attempts = 0
+  t.mock.method(fs, 'rename', async (from, to) => {
+    attempts++
+    if (locks.length) throw Object.assign(Error(), { code: locks.shift() })
+    return original(from, to)
+  })
+  const key = token()
+  await saveKey('openai', '', key)
+  assert.equal(attempts, 4)
+  assert.ok((await loadKey('openai')) === key)
+  locks.push(...Array(10).fill('EPERM'))
+  await assert.rejects(saveKey('openai', '', token()), /Windows/)
+  assert.ok((await loadKey('openai')) === key)
+  assert.deepEqual(await readdir(dir), [file])
 })
 
 test('Real Windows DPAPI round trip in a disposable folder', { skip: !windows }, async (t) => {

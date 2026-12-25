@@ -1,10 +1,24 @@
 import childProcess from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
-import { mkdir, open, rename, rm, writeFile } from 'node:fs/promises'
+import fs, { mkdir, open, rm, writeFile } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { HOST } from './identity.mjs'
 
 const maxBytes = 16 * 1024
+
+// Windows can briefly lock a destination while another host replaces it.
+// Retry only the file operation, keeping the previous key intact throughout.
+async function retryBusy(operation) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await operation()
+    } catch (error) {
+      if (attempt >= 6 || !['EBUSY', 'EPERM', 'EACCES', 'EEXIST'].includes(error.code)) throw error
+      await delay(10 * 2 ** attempt + Math.floor(Math.random() * 15))
+    }
+  }
+}
 
 async function readSealed(path) {
   const file = await open(path, 'r').catch((err) => {
@@ -75,23 +89,24 @@ export async function windowsCredential(action, account, key) {
       .update(HOST + '.api.' + account)
       .digest()
     const file = join(dir, binding.toString('hex') + '.dpapi')
-    if (action === 'remove') return await rm(file, { force: true })
+    if (action === 'remove') return await retryBusy(() => rm(file, { force: true }))
     if (action === 'load') {
-      const sealed = await readSealed(file)
+      const sealed = await retryBusy(() => readSealed(file))
       if (!sealed) return ''
       return (await dpapi(false, binding, sealed)).toString('utf8')
     }
     if (action !== 'save') throw Error()
     const sealed = await dpapi(true, binding, Buffer.from(key, 'ascii'))
-    await mkdir(dir, { recursive: true })
+    await retryBusy(() => mkdir(dir, { recursive: true }))
     // Multiple native host processes may save simultaneously. Publish only a
     // complete encrypted file and never truncate an existing key in place.
     const temp = file + '.' + randomUUID() + '.tmp'
     try {
       await writeFile(temp, sealed, { flag: 'wx', mode: 0o600 })
-      await rename(temp, file)
-    } finally {
-      await rm(temp, { force: true })
+      await retryBusy(() => fs.rename(temp, file))
+    } catch (error) {
+      await retryBusy(() => rm(temp, { force: true }))
+      throw error
     }
   } catch {
     // Never forward process output, input, file paths or underlying errors.
