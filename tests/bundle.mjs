@@ -25,7 +25,11 @@ try {
         '-NoProfile',
         '-NonInteractive',
         '-Command',
-        'Expand-Archive -LiteralPath $env:ZIP_SOURCE -DestinationPath $env:ZIP_DEST -ErrorAction Stop',
+        // A PowerShell 7 parent can pass its archive module to Windows PowerShell
+        // 5.1. Use the two-argument .NET API present in both runtimes.
+        "$ErrorActionPreference = 'Stop'\n" +
+          'Add-Type -AssemblyName System.IO.Compression.FileSystem\n' +
+          '[System.IO.Compression.ZipFile]::ExtractToDirectory($env:ZIP_SOURCE, $env:ZIP_DEST)',
       ],
       { env: { ...process.env, ZIP_SOURCE: archive, ZIP_DEST: dir } },
     )
