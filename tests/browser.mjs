@@ -88,8 +88,9 @@ try {
   await dismiss()
   await snap('copy')
   await click('复制提示词')
+  // Windows stores clipboard line breaks as CRLF. Keep every line and character.
   assert.equal(
-    await page.evaluate(() => navigator.clipboard.readText()),
+    (await page.evaluate(() => navigator.clipboard.readText())).replaceAll('\r\n', '\n'),
     await page.locator('.prompt').textContent(),
   )
   const exportPromise = page.waitForEvent('download')
